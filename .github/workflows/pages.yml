@@ -4,12 +4,12 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - editorial/**
+      - site/**
       - .github/workflows/pages.yml
   push:
     branches: [main]
     paths:
-      - editorial/**
+      - site/**
       - .github/workflows/pages.yml
   workflow_dispatch:
 
@@ -23,27 +23,14 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: editorial
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: editorial/package-lock.json
-      - run: npm ci
-      - run: npm run check
-      - run: npm test
-      - run: npm run build
-      - run: npm run check:links
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
-          path: editorial/dist
+          path: site
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build

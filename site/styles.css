@@ -1,0 +1,328 @@
+@font-face {
+  font-family: Inter;
+  src: url("assets/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --ink: #ece9e3;
+  --muted: #bbb6ae;
+  --link: #e3b47a;
+  --rule: #e4d4bc45;
+  font: 400 15px/1.55 Inter, "Segoe UI", sans-serif;
+  background: #080706;
+  color: var(--ink);
+  scroll-behavior: smooth;
+  scroll-padding-top: 22px;
+}
+* {box-sizing: border-box}
+[hidden] {display: none !important}
+body, h1, h2, h3, p, ul {margin: 0}
+body {isolation: isolate}
+a, button {
+  color: var(--link);
+  text-underline-offset: .21em;
+  text-decoration-thickness: 1px;
+  text-decoration-color: #e3b47a85;
+  transition: color .16s, text-decoration-color .16s;
+}
+button {font: inherit}
+button {padding: 0; border: 0; background: none; cursor: pointer}
+a:hover, button:hover {color: #fff6e7; text-decoration-color: currentColor}
+a:focus-visible, button:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 4px;
+  border-radius: 3px;
+}
+img, video {display: block; max-width: 100%}
+h1, h2, h3 {line-height: 1.25}
+h1 {font-size: clamp(36px, 5vw, 46px); letter-spacing: -.048em; font-weight: 780; line-height: 1.12}
+h2 {font-size: 24px; letter-spacing: -.035em; font-weight: 680}
+h3 {font-size: 16px; font-weight: 630; letter-spacing: -.015em}
+small {font-size: 13px; color: var(--muted)}
+::selection {background: #614125; color: white}
+
+/* The wallpaper stays behind the whole page, including the project list. */
+.scenes, .scene, .scenes img, body::before {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.scenes {z-index: -2; overflow: hidden; background: #090806}
+.scene {position: absolute; opacity: 0; transition: opacity .5s}
+.scenes img {
+  position: absolute;
+  object-fit: cover;
+  object-position: center;
+  transform: scale(1.04);
+}
+.scenes img.near {object-position: 88% center; filter: brightness(1.5) saturate(.8)}
+.scene img[src$="cranked3.png"] {filter: brightness(1.55)}
+.scenes .active {opacity: 1}
+img.unreleased, .unreleased img {filter: grayscale(1)}
+@media (min-width: 1001px) {
+  .scenes img.near, .scenes img.far {
+    width: max(100vw, 177.78vh);
+    max-width: none;
+    transform-origin: left center;
+    filter: brightness(1.28) saturate(.82);
+  }
+  .scenes img.near {
+    left: calc(25% - 225px);
+    transform: translateX(-27%) scale(1.04);
+    mask-image: linear-gradient(to right, black 28%, transparent 48%);
+  }
+  .scenes img.far {
+    left: calc(75% + 225px);
+    transform: translateX(-61%) scale(1.04);
+    mask-image: linear-gradient(to left, black 44%, transparent 65%);
+  }
+}
+@media (max-width: 1000px) {
+  .scenes img.far {display: none}
+}
+body::before {
+  content: "";
+  z-index: -1;
+  background: url(assets/grain.svg);
+  opacity: .05;
+}
+.page {
+  width: min(900px, 100%);
+  margin-inline: auto;
+  min-height: 100vh;
+  text-align: center;
+  padding: 28px 38px 18px;
+  background: #0c0b0ae8;
+  box-shadow: 0 0 65px #0009;
+}
+header, .identity, nav, .socials, .socials a, .section-head,
+.viewer-head, .switch {
+  display: flex;
+  align-items: center;
+}
+header, .identity, .section-head {flex-direction: column}
+header {gap: 10px; padding-bottom: 12px; border-bottom: 1px dotted var(--rule)}
+.identity {gap: 10px}
+.identity img {border-radius: 50%; outline: 1px solid var(--rule); outline-offset: 3px}
+.identity p {margin-top: 5px; font-size: 15px; color: #d6d0c8}
+nav, .socials {flex-wrap: wrap; justify-content: center; gap: 0 23px}
+nav {font-size: 15px; font-weight: 550; column-gap: 28px}
+nav a {padding-block: 6px}
+
+.intro {padding-top: 18px}
+.intro p {max-width: 64ch; margin-inline: auto; text-wrap: balance}
+.socials {margin-top: 18px; font-size: 16px; gap: 12px}
+.socials a {
+  gap: 9px;
+  justify-content: center;
+  min-width: 138px;
+  min-height: 44px;
+  padding: 6px 17px;
+  color: #1b1109;
+  background: var(--link);
+  border-radius: 7px;
+  font-weight: 690;
+  text-decoration: none;
+  transition: background-color .2s;
+}
+.socials :is(img, svg) {width: 22px; height: 22px; transition: transform .25s}
+.socials .itch img {width: 24px; height: 24px}
+.socials a:is(:hover, :focus-visible) {background: #f5cc95}
+.socials a:hover :is(img, svg) {transform: translateY(-2px)}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 16px auto 0;
+  max-width: 430px;
+  list-style: none;
+  padding: 0;
+  color: #d6d0c8;
+  font-size: 14px;
+  font-weight: 510;
+  line-height: 1.4;
+}
+.stats li {text-wrap: balance}
+.stats strong {display: block; color: var(--link); font-size: 21px; font-weight: 740}
+
+section + section {margin-top: 30px}
+.section-head {gap: 4px; margin-bottom: 12px}
+.switch button, #close {
+  font: 22px/1 Arial, sans-serif;
+  width: 34px;
+  height: 34px;
+  border-radius: 5px;
+  transition: background-color .2s;
+}
+.switch button:hover, #close:hover {background: #ffe3ba15}
+#games {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+article {position: relative; container-type: inline-size}
+.cover {display: block; text-decoration: none}
+.cover h3 {margin: 10px 0 1px; color: var(--ink)}
+.art, .thumb {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #040404;
+  position: relative;
+}
+.art {aspect-ratio: 1.26}
+.art img, .thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .4s, opacity .24s;
+}
+.art::after, .thumb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px #fff2;
+  transition: box-shadow .24s;
+}
+.cover:hover .art::after, .thumb:hover::after {box-shadow: inset 0 0 0 1px var(--link)}
+.cover:hover img, .thumb:hover img {transform: scale(1.045)}
+.cover:hover h3 {color: var(--link); text-decoration: underline}
+article.unreleased, article.unreleased h3 {color: var(--muted)}
+.preview {
+  position: absolute;
+  /* Match the 1.26 cover ratio so the button clears the lettering above. */
+  top: calc(100cqw / 1.26 - 37px);
+  right: 5px;
+  background: #080706b8;
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  color: var(--muted);
+}
+.preview::before {
+  content: "";
+  display: block;
+  width: 17px;
+  height: 17px;
+  margin: auto;
+  background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke="%23efeae1" stroke-width="1.7" fill="none" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m4 17 5-5 4 4 3-3 5 5"/><circle cx="15" cy="9" r="1.3"/></svg>') center/contain no-repeat;
+  opacity: .7;
+}
+.preview:hover {background: #080706}
+.preview:hover::before {opacity: 1}
+
+#list {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 26px 32px;
+}
+.entry {
+  flex: 0 1 calc(50% - 16px);
+  min-width: min(100%, 310px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  border-top: 1px dotted var(--rule);
+  padding-top: 18px;
+}
+.entry h3 a + a {font-size: 13px; font-weight: 450; margin-left: 12px}
+.entry p, #about p {color: #d4d0ca; text-wrap: balance}
+.entry p {font-size: 14px; margin-top: 5px; line-height: 1.5; max-width: 46ch}
+.entry small {text-wrap: balance}
+.entry small span {color: #a29c92}
+.entry small span::before {content: " · "}
+.entry:target {background: #d8b8880d}
+.entry:target h3 a {color: #fff6e7}
+.thumb {aspect-ratio: 16/10; cursor: zoom-in; width: min(200px, 100%); margin-bottom: 5px}
+.thumb img {object-fit: contain}
+.video::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  border: 9px solid transparent;
+  border-left: 14px solid white;
+  margin-left: 9px;
+  filter: drop-shadow(0 0 3px black);
+}
+.icon {display: grid; place-items: center; height: 50px; color: var(--muted)}
+@media (min-width: 701px) {
+  .entry:has(.thumb) + .entry:nth-child(even) .icon {
+    height: 125px;
+    margin-bottom: 5px;
+  }
+}
+.icon svg {width: 35px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round}
+#about p, #contact p {max-width: 68ch; margin: 12px auto 0; text-wrap: balance}
+#contact {padding-bottom: 18px}
+
+dialog {background: #10100f; color: var(--ink); border: none; padding: 10px; border-radius: 8px; max-width: 96vw}
+dialog::backdrop {background: #030201e8}
+.viewer-head {position: relative; justify-content: center; padding-inline: 38px; min-height: 34px; margin-bottom: 8px}
+#close {position: absolute; right: 0}
+#screen img, #screen video {max-width: 89vw; max-height: 72dvh; margin: auto; border-radius: 4px}
+.switch {justify-content: center; gap: 12px; margin-top: 8px}
+html:has(dialog[open]) {overflow: hidden}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .scenes img {translate: var(--x, 0px) var(--y, 0px); transition: translate .6s ease-out}
+}
+@media (max-width: 1000px) {
+  .page {width: min(900px, 92%); padding-inline: 3vw}
+  #games {gap: 12px}
+}
+@media (max-width: 800px) {
+  .page {width: 100%; padding: 22px 5vw; background: #090807d4}
+  .scenes img.near {object-position: 24% center}
+}
+@media (max-width: 700px) {
+  .identity img {width: 72px; height: 72px}
+  .identity p {font-size: 14px}
+  .socials {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 332px; margin: 14px auto 0; gap: 10px}
+  .socials a {min-width: 0}
+  .socials .itch {grid-column: 1/-1}
+  .entry {flex-basis: 100%}
+  .intro {padding-top: 16px}
+  .stats {font-size: 12px}
+  .stats li {padding-inline: 4px}
+  .stats strong {font-size: 18px}
+  section + section {margin-top: 24px}
+}
+@media (max-width: 520px) {
+  #games {grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px 14px}
+  #games article:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    width: calc(50% - 7px);
+    justify-self: center;
+  }
+  .page {padding-inline: 4.5vw}
+  h2 {font-size: 22px}
+  h3 {font-size: 15px}
+  nav {column-gap: 16px}
+  .socials {font-size: 15px}
+  .socials a {gap: 6px}
+  .socials :is(img, svg) {width: 20px; height: 20px}
+  .entry small {font-size: 12px}
+}
+@media (max-width: 400px) {
+  article small {font-size: 12px}
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {scroll-behavior: auto}
+  * {transition: none !important}
+}
+
+
+
+
+
+
+
+

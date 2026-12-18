@@ -1,0 +1,110 @@
+// Featured games appear on the shelf. Covers live in assets, scenes in retro/media.
+// Screenshot and video filenames are relative to the media folder.
+const projects = [
+  {
+    title: "Frozen Fries",
+    cover: "frozen-fries.png",
+    scene: "fries-02.webp",
+    splitScene: true,
+    highlight: "First release",
+    accent: "#ee9947",
+    category: "games",
+    tools: "Unity, C#, Blender",
+    status: "released",
+    description: "A two-minute horror game about a bag of frozen fries. I based it on a dream someone shared on Reddit.",
+    featured: true,
+    links: [{ label: "Play on itch.io", url: "https://kltzqu.itch.io/frozen-fries" }],
+    screenshots: ["fries-01.webp", "fries-02.webp", "fries-03.webp"],
+  },
+
+  {
+    title: "Cranked",
+    cover: "cranked.png",
+    scene: "cranked3.png",
+    highlight: "Latest release",
+    accent: "#ccc6af",
+    category: "games",
+    tools: "Unity, C#",
+    status: "released",
+    description: "You’re in an office full of giant spiders. Try turning a crank without making a sound. I wrote code and led our team for The MFG Gambler’s Jam.",
+    featured: true,
+    links: [{ label: "Play on itch.io", url: "https://kltzqu.itch.io/cranked" }],
+    screenshots: ["cranked3.png", "cranked1.png", "cranked0.png", "cranked2.png"],
+  },
+
+  {
+    title: "Little Seeds",
+    cover: "little-seeds.png",
+    scene: "seeds-01.webp",
+    highlight: "26,400+ downloads",
+    accent: "#b9a66c",
+    category: "games",
+    tools: "Unity, C#",
+    status: "released",
+    description: "Take orders, grow plants and deliver them. Then the plants start acting weird. I led a team of four and worked on game design for my first jam.",
+    featured: true,
+    links: [{ label: "Play on itch.io", url: "https://kltzqu.itch.io/little-seeds" }],
+    screenshots: ["seeds-01.webp", "seeds-02.webp", "seeds-03.webp"],
+  },
+
+  {
+    title: "PointEngine",
+    id: "pointengine",
+    category: "tools",
+    tools: "C++, OpenGL",
+    status: "dev",
+    description: "I wanted Godot’s speed and Unity’s components. I started this 3D engine in Java, then rewrote it in C++.",
+    links: [{ label: "Code on GitHub", url: "https://github.com/kltz4074/PointEngine" }],
+    screenshots: ["pointengine.webp"],
+  },
+
+  {
+    title: "MachineLearning",
+    category: "lab",
+    tools: "Python, TensorFlow, Pygame",
+    status: "prototype",
+    description: "I used TensorFlow to teach an agent to find a red circle in a Pygame window.",
+    links: [{ label: "Code on GitHub", url: "https://github.com/kltz4074/MachineLearning" }],
+    video: { file: "machinelearning-demo.webm", poster: "machinelearning.webp" },
+  },
+
+  {
+    title: "KLPocket",
+    category: "apps",
+    tools: "Web",
+    status: "dev",
+    description: "I made this to keep track of my spending and savings. You can try it in guest mode.",
+    links: [{ label: "KLPocket", url: "https://klpocket.com/" }],
+    screenshots: ["klpocket-landing.webp", "klpocket-guest.webp"],
+  },
+
+  {
+    title: "Playground",
+    screenshots: ["playground.webp"],
+    category: "tools",
+    tools: "Unity, C#",
+    status: "prototype",
+    description: "I use this Unity project to try out interactions and controls for keyboard, gamepad and touch.",
+    links: [{ label: "Code on GitHub", url: "https://github.com/kltz4074/Playground" }],
+  },
+
+  {
+    title: "KLGRAM",
+    screenshots: ["klgram.webp"],
+    category: "apps",
+    tools: "TypeScript, React, Java",
+    status: "prototype",
+    description: "I started building a messenger to learn full-stack development. So far I’ve got sign-up working.",
+    links: [{ label: "Code on GitHub", url: "https://github.com/kltz4074/KLGRAM" }],
+  },
+
+  {
+    title: "Create Cardboard",
+    screenshots: ["cardboard-2.png","cardboard-1.png"],
+    category: "mods",
+    tools: "Java, Fabric",
+    status: "released",
+    description: "I ported the cardboard blocks and items from Create on Forge to Fabric for Minecraft 1.20.1.",
+    links: [{ label: "Code on GitHub", url: "https://github.com/kltz4074/create-cardboard-1.20.1" }, { label: "Modrinth", url: "https://modrinth.com/mod/creates-cardboard" }],
+  },
+];
