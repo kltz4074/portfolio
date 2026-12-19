@@ -115,7 +115,10 @@ nav {font-size: 15px; font-weight: 550; column-gap: 28px}
 nav a {padding-block: 6px}
 
 .intro {padding-top: 18px}
-.intro p {max-width: 64ch; margin-inline: auto; text-wrap: balance}
+.intro p {max-width: 58ch; margin-inline: auto; text-wrap: balance}
+.intro p:first-child {font-size: 16px; margin-bottom: 5px}
+.intro p + p {color: #d4d0ca}
+.intro strong, #about strong {color: var(--link); font-weight: 650}
 .socials {margin-top: 18px; font-size: 16px; gap: 12px}
 .socials a {
   gap: 9px;
@@ -261,6 +264,9 @@ article.unreleased, article.unreleased h3 {color: var(--muted)}
 }
 .icon svg {width: 35px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round}
 #about p, #contact p {max-width: 68ch; margin: 12px auto 0; text-wrap: balance}
+#about p {max-width: 60ch; line-height: 1.65; margin-top: 15px}
+#about p:first-of-type {color: var(--ink); font-size: 16px; font-weight: 550}
+#about strong {display: block; margin-top: 4px}
 #contact {padding-bottom: 18px}
 
 dialog {background: #10100f; color: var(--ink); border: none; padding: 10px; border-radius: 8px; max-width: 96vw}
