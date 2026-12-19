@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://kltz4074.github.io/sitemap.xml
+Sitemap: https://kltzqu.com/sitemap.xml
