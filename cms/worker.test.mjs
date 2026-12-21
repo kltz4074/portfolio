@@ -30,6 +30,18 @@ function setup(t){
   const api=(path,cookie='',headers={},method='GET')=>worker.fetch(new Request('https://api.kltzqu.com'+path,{headers:{...(headers===null?{}:{Origin:origin}),Cookie:cookie,...headers},method}),env)
   return {db,api}
 }
+test('Durable Object subrequests leave both OAuth redirects to the browser',async()=>{
+  const env={AUTH:{idFromName:()=>0,get:()=>({fetch:async request=>{
+    if(request.redirect!=='manual')return new Response('Redirect followed internally',{status:403})
+    return new Response(null,{status:302,headers:{Location:'https://example.invalid/','Set-Cookie':'fixture=1'}})
+  }})}}
+  for(const path of ['/auth/login','/auth/github/callback?code=fixture&state=fixture']){
+    const r=await worker.fetch(new Request('https://api.kltzqu.com'+path),env)
+    assert.equal(r.status,302)
+    assert.equal(r.headers.get('Location'),'https://example.invalid/')
+    assert.equal(r.headers.get('Set-Cookie'),'fixture=1')
+  }
+})
 test('private routes, CORS, state, single-use callback, numeric owner, CSRF, expiry and logout',async t=>{
   let id=777
   const {api,db}=setup(t)
