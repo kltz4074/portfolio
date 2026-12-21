@@ -599,7 +599,9 @@ async function start(){
     else if(!local&&location.origin===siteOrigin)gate.append(el('a','Sign in with GitHub',{href:api+'/auth/login',className:'primary'}))
   }
 }
-if(navigator.locks)navigator.locks.request('portfolio-editor',{ifAvailable:true},lock=>{
+if(location.origin===siteOrigin.replace(/^https:/,'http:')){
+  location.replace(siteOrigin+'/admin/')
+}else if(navigator.locks)navigator.locks.request('portfolio-editor',{ifAvailable:true},lock=>{
   if(lock)return start()
   $('#gate').textContent='This workspace is already open. Close the other tab and reload.'
 })

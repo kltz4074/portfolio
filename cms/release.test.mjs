@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
+import {runInNewContext} from 'node:vm'
 import {build,previewBuild,regularFiles,response,smoke} from './build.mjs'
 import {plan,templateNames} from './artifact.mjs'
 import {endSession} from '../site/admin/drafts.js'
@@ -32,6 +33,16 @@ test('logout is independent of quota, blocked storage, aborted writes and expire
   }
   assert.deepEqual(await endSession(()=>{throw {status:401}},()=>{}),{revoked:true,saved:true})
   assert.deepEqual(await endSession(()=>{throw {status:502}},()=>{}),{revoked:false,saved:true})
+})
+test('HTTP admin upgrades to the pinned origin before requesting Web Locks',()=>{
+  const app=read('site/admin/app.js')
+  const startup=app.slice(app.lastIndexOf('if(location.origin===siteOrigin.replace'))
+  for(const origin of ['http://kltzqu.com','http://127.0.0.1:4260','https://kltzqu.com','http://kltzqu.com.invalid']){
+    const calls=[]
+    runInNewContext(startup,{siteOrigin:'https://kltzqu.com',location:{origin,replace:url=>calls.push(url)},
+      navigator:origin==='http://kltzqu.com'?{}:{locks:{request:()=>calls.push('lock')}}})
+    assert.deepEqual(calls,[origin==='http://kltzqu.com'?'https://kltzqu.com/admin/':'lock'])
+  }
 })
 test('preview capability policy, navigation interception and inert serialization',()=>{
   const app=read('site/admin/app.js')

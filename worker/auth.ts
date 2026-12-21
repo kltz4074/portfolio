@@ -22,7 +22,9 @@ const random=()=>encode(crypto.getRandomValues(new Uint8Array(32)))
 const bytes=(s:string)=>new TextEncoder().encode(s)
 const digest=async(s:string)=>encode(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes(s))))
 export async function request(url:string,token:string,body?:unknown,method=body?'POST':'GET'){
-  const result=await fetch(url,{method,redirect:'error',signal:AbortSignal.timeout(12000),
+  // Workers at compatibility date 2025-06-01 reject redirect: 'error'.
+  // Never forward credentials to a redirect target. The ok check rejects 3xx.
+  const result=await fetch(url,{method,redirect:'manual',signal:AbortSignal.timeout(12000),
     headers:{Accept:'application/json','User-Agent':'kltzqu-cms','Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},
     body:body?JSON.stringify(body):undefined})
   if(result.status===429||result.headers.get('x-ratelimit-remaining')==='0'&&!result.ok)throw new Failure(429,'Upstream rate limit. Try again later.')

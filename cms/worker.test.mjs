@@ -12,7 +12,7 @@ import {legacy} from '../site/admin/model.js'
 import worker,{Auth} from '../worker/index.ts'
 import {repository,webp} from '../worker/repository.ts'
 import {analytics} from '../worker/analytics.ts'
-import {origin,installation} from '../worker/auth.ts'
+import {origin,installation,request} from '../worker/auth.ts'
 import {commitLink,runLink} from '../site/admin/github.js'
 
 // Operator-confirmed values. Do not derive these expectations from Worker config.
@@ -30,6 +30,14 @@ function setup(t){
   const api=(path,cookie='',headers={},method='GET')=>worker.fetch(new Request('https://api.kltzqu.com'+path,{headers:{...(headers===null?{}:{Origin:origin}),Cookie:cookie,...headers},method}),env)
   return {db,api}
 }
+test('outbound GitHub requests use a supported Workers mode and reject redirects',async t=>{
+  const fetch=t.mock.method(globalThis,'fetch',async (url,options)=>{
+    assert.equal(options.redirect,'manual')
+    return Response.redirect('https://example.invalid/',307)
+  })
+  await assert.rejects(request('https://github.com/login/oauth/access_token','',{code:'fixture'}),{status:502})
+  assert.equal(fetch.mock.callCount(),1)
+})
 test('Durable Object subrequests leave both OAuth redirects to the browser',async()=>{
   const env={AUTH:{idFromName:()=>0,get:()=>({fetch:async request=>{
     if(request.redirect!=='manual')return new Response('Redirect followed internally',{status:403})
