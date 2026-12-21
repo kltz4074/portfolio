@@ -11,18 +11,18 @@ export function render(d,templates,resolve=p=>p){
   const background=projects.find(p=>p.featured)
   const special={
     background:escape(background?.scene||background?.screenshots[0]||resolve(d.settings.ogImage)),
-    photoLink:d.photography?'<a href="/photography/">Photography</a>':'',
     skills:d.retro.skillList.split(',').map(s=>'<li>'+escape(s.trim())+'</li>').join('')
   }
-  function page(template){
+  function page(template,labels){
     return template.replace(/{{(\w+)(?:\.(\w+))?}}/g,(_,group,k)=>{
+      if(group==='photoLink')return d.photography?'<a href="/photography/">'+escape(labels.navPhotography)+'</a>':''
       if(!k)return special[group]
       const v=d[group][k]
       return escape(group==='appearance'?resolve(v):v)
     }).replaceAll('../blob:','blob:').replaceAll('../data:image/','data:image/')
   }
   const photos=d.photos.filter(p=>p.visible).map(p=>'<figure><img loading="lazy" src="'+escape(resolve(p.image)).replace(/^(?!blob:|data:image\/)/,'../')+'" alt="'+escape(p.city)+'"><figcaption>'+escape(p.date)+' · '+escape(p.city)+'</figcaption></figure>').join('')
-  return {home:page(templates.home),retro:page(templates.retro),
+  return {home:page(templates.home,d.home),retro:page(templates.retro,d.retro),
     photography:templates.photography.replace('{{photos}}',()=>photos),
     projects, data:'const projects = '+JSON.stringify(projects).replaceAll('<','\\u003c')+';\n'}
 }

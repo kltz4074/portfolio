@@ -1,7 +1,7 @@
 import {repositorySlug} from '../site/admin/github.js'
 import {plan,templateNames} from '../cms/artifact.mjs'
 import {request,requireThat as check,Failure} from './auth.ts'
-import {validate,legacy,upload,usage,changes} from '../site/admin/model.js'
+import {validate,upgradeContent,legacy,upload,usage,changes} from '../site/admin/model.js'
 export type Entry={path:string,sha:string,size:number,type:string,mode:string}
 type Publish={revision:string,doc:any,files:Record<string,string>,restore?:string}
 export const sha=(v:unknown)=>typeof v==='string'&&/^[a-f0-9]{40}$/.test(v)
@@ -44,7 +44,7 @@ export function repository(token:string){
     check(content&&content.size<1000000,502,'CMS content missing or oversized')
     const blob=await api('git/blobs/'+content.sha)
     check(blob.sha===content.sha&&blob.encoding==='base64'&&typeof blob.content==='string',502)
-    const doc=validate(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(blob.content),c=>c.charCodeAt(0)))))
+    const doc=validate(upgradeContent(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(blob.content),c=>c.charCodeAt(0))))))
     const media=entries.filter(v=>v.path!==file).map(v=>({path:v.path.slice(5),size:v.size,sha:v.sha}))
     const size=tree.tree.reduce((sum:number,v:Entry)=>sum+(v.size||0),0)
     let release

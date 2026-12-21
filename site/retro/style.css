@@ -683,3 +683,7 @@ html:has(dialog[open]) {
     transition: none !important;
   }
 }
+
+.game-details {margin-top: .6rem; font-size: .9rem; overflow-wrap: anywhere}
+.game-details summary {cursor: pointer}
+.game-details p {margin-top: .4rem; white-space: pre-line}

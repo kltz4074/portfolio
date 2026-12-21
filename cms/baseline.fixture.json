@@ -10,8 +10,7 @@
     "github": "https://github.com/kltz4074",
     "email": "contact@kltzqu.com",
     "telegram": "https://t.me/kltzqqu",
-    "sketchfab": "https://sketchfab.com/kltzqu",
-    "retroEmail": "kltzqu@gmail.com"
+    "sketchfab": "https://sketchfab.com/kltzqu"
   },
   "appearance": {
     "avatar": "assets/kltzqu.jpg",
@@ -42,7 +41,15 @@
     "future": "I don’t know exactly what I’ll be doing in a few years, but one thing is certain:",
     "closing": "I’ll always be creating something :)",
     "contact": "Email me at",
-    "contactHeading": "Contact"
+    "contactHeading": "Contact",
+    "navGames": "Games",
+    "navProjects": "Projects",
+    "navAbout": "About",
+    "navContact": "Contact",
+    "navPhotography": "Photography",
+    "itchLabel": "Play on itch.io",
+    "githubLabel": "GitHub",
+    "emailLabel": "Email"
   },
   "retro": {
     "title": "kltzqu — Indie Game Developer",
@@ -61,7 +68,17 @@
     "skillList": "Unity, C#, Blender, C++, OpenGL, Godot, Java, Python",
     "contactHeading": "Contact",
     "description": "Eugene / kltzqu. Indie game developer behind Frozen Fries, Cranked, Little Seeds and PointEngine.",
-    "footer": "kltzqu © 2026"
+    "footer": "kltzqu © 2026",
+    "navGames": "Games",
+    "navProjects": "Projects",
+    "navAbout": "About",
+    "navContact": "Contact",
+    "navPhotography": "Photography",
+    "itchLabel": "itch.io",
+    "githubLabel": "GitHub",
+    "sketchfabLabel": "Sketchfab",
+    "telegramLabel": "Telegram",
+    "emailLabel": "Email"
   },
   "games": [
     {

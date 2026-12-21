@@ -1,7 +1,7 @@
-import {changes,validate,sections,images,usage,upload,same} from './model.js'
+import {changes,prunePhotoUploads,upgradeContent,validate,sections,images,usage,upload,same} from './model.js'
 import {render,previewHTML} from './render.js'
 import {drafts,percentage,endSession,confirmPublication,deploymentRevision} from './drafts.js'
-import {commitLink,runLink} from './github.js'
+import {commitLink,runLink,deploymentKey} from './github.js'
 import {optimize,encode} from './media.js'
 
 const $=s=>document.querySelector(s)
@@ -88,7 +88,9 @@ function change(fn,redraw=true,typing=false){
     undo.push({...state,doc:clone(doc),files:{...state.files}})
     if(undo.length>25)undo.shift()
   }
+  const previousPhotos=doc.photos.map(p=>p.image)
   fn()
+  prunePhotoUploads(state,previousPhotos)
   dirty=true
   $('#saved').textContent='Saving…'
   clearTimeout(timer)
@@ -135,7 +137,7 @@ function draw(){
   if(local)return main.append(el('p','Edits stay in this browser on this device. Export from Settings for recovery.'))
   const a=el('div'),b=el('div'),c=el('div')
   main.append(el('h2','Pages deployment'),a,el('h2','Last 7 days'),b,el('h2','Recent updates'),c)
-  deployment(a,deploymentRevision(confirmedRevision,()=>localStorage.lastCommit))
+  deployment(a,deploymentRevision(confirmedRevision,()=>localStorage.getItem(deploymentKey)))
   report(b,7,true)
   historyList(c,true)
 }
@@ -374,7 +376,7 @@ async function publishAll(){
         reset()
         go('Dashboard')
       },
-      remember:revision=>{localStorage.lastCommit=revision},
+      remember:revision=>{localStorage.setItem(deploymentKey,revision)},
       persist:()=>db.save(state)
     })
     receipt.querySelector('p').textContent=warnings.join(' ')||'Draft cleared locally. Check the dashboard for deployment status.'
@@ -498,7 +500,7 @@ function settings(){
     el('h2','Recovery'),el('p','Local changes are specific to this browser and device. Export before clearing site data or resolving conflicts.'))
   const file=el('input','',{type:'file',accept:'.json',hidden:true,onchange:async()=>{
     const data=JSON.parse(await file.files[0].text())
-    validate(data.doc)
+    validate(upgradeContent(data.doc))
     const files={}
     for(const m of data.doc.media){
       if(!upload.test(m.path)||!data.files?.[m.path])continue
@@ -563,6 +565,10 @@ async function start(){
       drafts().then(store=>{db=store;return db.load()}),
       new Promise((_,reject)=>setTimeout(()=>reject(Error('Draft storage unavailable.')),8000))
     ])
+    if(saved){
+      upgradeContent(saved.base)
+      upgradeContent(saved.doc)
+    }
     if(saved&&saved.revision!==server.revision&&same(saved.doc,server.doc)){
       reset()
       $('#saved').textContent='Stored draft matches repository'

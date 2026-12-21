@@ -1,8 +1,46 @@
+const pageLabels={
+  "home": {
+    "navGames": "Games",
+    "navProjects": "Projects",
+    "navAbout": "About",
+    "navContact": "Contact",
+    "navPhotography": "Photography",
+    "itchLabel": "Play on itch.io",
+    "githubLabel": "GitHub",
+    "emailLabel": "Email"
+  },
+  "retro": {
+    "navGames": "Games",
+    "navProjects": "Projects",
+    "navAbout": "About",
+    "navContact": "Contact",
+    "navPhotography": "Photography",
+    "itchLabel": "itch.io",
+    "githubLabel": "GitHub",
+    "sketchfabLabel": "Sketchfab",
+    "telegramLabel": "Telegram",
+    "emailLabel": "Email"
+  }
+}
+
+// Upgrade pre-unification drafts and historical documents without changing the
+// owner's primary contact. Never silently discard a custom second address.
+export function upgradeContent(d){
+  if(d?.settings&&Object.hasOwn(d.settings,'retroEmail')){
+    const {email,retroEmail}=d.settings
+    if(retroEmail!==email&&retroEmail!=='kltzqu@gmail.com')
+      throw Error('This older draft has two custom addresses. Reconcile them in a copy of the export before importing.')
+    delete d.settings.retroEmail
+    for(const group of ['home','retro'])d[group]={...pageLabels[group],...d[group]}
+  }
+  return d
+}
+
 export const fields = {
-  settings: 'language title description ogDescription ogImage ogAlt itch github email telegram sketchfab retroEmail',
+  settings: 'language title description ogDescription ogImage ogAlt itch github email telegram sketchfab',
   appearance: 'avatar retroFirst retroSecond retroThird',
-  home: 'name role greeting intro interests projectsLink below downloads downloadsLabel years yearsLabel games projects about origin experience inspiration hobbies progress future closing contact contactHeading',
-  retro: 'title role name intro games projects about experience engine journal skills invitation discord skillList footer description contactHeading',
+  home: 'name role greeting intro interests projectsLink below downloads downloadsLabel years yearsLabel games projects about origin experience inspiration hobbies progress future closing contact contactHeading '+Object.keys(pageLabels.home).join(' '),
+  retro: 'title role name intro games projects about experience engine journal skills invitation discord skillList footer description contactHeading '+Object.keys(pageLabels.retro).join(' '),
 }
 export const legacy = /^(?:assets|retro\/media)\/[a-zA-Z0-9_-]+\.(?:png|jpg|webp|webm)$/
 export const upload = /^uploads\/[a-f0-9-]{36}\.webp$/
@@ -34,7 +72,9 @@ export function validate(d){
     for(const k of names.split(' '))check(str(d[group][k]),group+' / '+k)
   }
   for(const k of ['itch','github','telegram','sketchfab'])check(url(d.settings[k]),'Use HTTPS for '+k)
-  for(const k of ['email','retroEmail'])check(/^[\w.+-]+@[\w.-]+\.[a-z]+$/i.test(d.settings[k]),'Invalid email')
+  check(/^[\w.+-]+@[\w.-]+\.[a-z]+$/i.test(d.settings.email),'Invalid email')
+  for(const group of ['home','retro'])for(const name of Object.keys(pageLabels[group]))
+    check(required(d[group][name]),group+' / '+name+' needs a label')
   check(required(d.settings.title)&&/^[a-z]{2}(-[A-Z]{2})?$/.test(d.settings.language))
   const ids=new Set('top work archive about contact games list back forward close screen screenshot-viewer viewer-title scene-name previous-scene next-scene project-filters search type status count'.split(' '))
   for(const group of sections){
@@ -105,4 +145,12 @@ export function changes(base,d){
     }})
   }
   return result
+}
+
+export function prunePhotoUploads({doc,base,files},previousPhotos){
+  const retained=new Set([...images(doc),...base.media.map(m=>m.path)])
+  const orphaned=new Set(previousPhotos.filter(p=>files[p]&&upload.test(p)&&!retained.has(p)))
+  if(!orphaned.size)return
+  doc.media=doc.media.filter(m=>!orphaned.has(m.path))
+  for(const path of orphaned)delete files[path]
 }

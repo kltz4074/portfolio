@@ -25,7 +25,7 @@ function setup(t){
   const env={OWNER_ID:'42',CLIENT_ID:'fixture',CLIENT_SECRET:'fixture'}
   const auth=new Auth({storage:{get:k=>db.get(k),put:(k,v)=>db.set(k,v),delete:k=>db.delete(k),setAlarm:()=>{}}},env)
   env.AUTH={get:()=>auth,idFromName:()=>0}
-  const api=(path,cookie='',headers={},method='GET')=>worker.fetch(new Request('https://api.kltzqu.com'+path,{headers:{Origin:origin,Cookie:cookie,...headers},method}),env)
+  const api=(path,cookie='',headers={},method='GET')=>worker.fetch(new Request('https://api.kltzqu.com'+path,{headers:{...(headers===null?{}:{Origin:origin}),Cookie:cookie,...headers},method}),env)
   return {db,api}
 }
 test('private routes, CORS, state, single-use callback, numeric owner, CSRF, expiry and logout',async t=>{
@@ -50,7 +50,7 @@ test('private routes, CORS, state, single-use callback, numeric owner, CSRF, exp
     const path='/auth/github/callback?code=test&state='+(invalid?'wrong':q.get('state'))
     const cookie=r.headers.get('Set-Cookie').split(';')[0]
     // OAuth returns via top-level navigation, without the admin Origin header.
-    const navigation={Origin:''}
+    const navigation=null
     assert.equal((await api(path.replace('/auth/github/','/auth/'),cookie,navigation)).status,403)
     const response=await api(path,cookie,navigation)
     assert.equal((await api(path,cookie)).status,403)
@@ -62,6 +62,7 @@ test('private routes, CORS, state, single-use callback, numeric owner, CSRF, exp
   id=42
   const owner=await login()
   assert.equal(owner.status,302)
+  assert.equal(owner.headers.get('Location'),'https://kltzqu.com/admin/')
   const header=owner.headers.get('Set-Cookie')
   assert.match(header,/Secure; HttpOnly; Path=\/; SameSite=Lax/)
   const cookie=header.split(';')[0]

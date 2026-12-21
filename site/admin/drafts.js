@@ -69,5 +69,5 @@ export async function confirmPublication(result,{show,remember,persist},timeout=
 }
 export function deploymentRevision(confirmed,read){
   if(confirmed)return confirmed
-  try{return read()}catch{return undefined}
+  try{const id=read();return /^[a-f0-9]{40}$/.test(id)?id:undefined}catch{return undefined}
 }

@@ -48,6 +48,7 @@ function renderGames() {
       link.className = "out";
       card.append(link);
     }
+    appendGameDetails(card, project, true);
     games.append(card);
   }
   document.querySelector("#work").hidden = !games.children.length;
@@ -173,6 +174,7 @@ function createProjectEntry(project) {
     links.append(link);
   }
   body.append(links);
+  appendGameDetails(body, project, true);
 
   // Load media on the first expansion and pause video when the entry closes.
   entry.addEventListener("toggle", () => {

@@ -13,7 +13,7 @@ async function handle(r:Request,env:Env){
   guard(r)
   const stub=env.AUTH.get(env.AUTH.idFromName('owner'))
   const auth=await stub.fetch(new Request(r.url,{method:r.method,headers:{
-    Cookie:r.headers.get('Cookie')||'',Origin:r.headers.get('Origin')||'','X-CSRF':r.headers.get('X-CSRF')||''
+    Cookie:r.headers.get('Cookie')||'',...(r.headers.has('Origin')?{Origin:r.headers.get('Origin')!}:{}),'X-CSRF':r.headers.get('X-CSRF')||''
   }}))
   if(!auth.ok||['/auth/login',callbackPath,'/session','/logout'].includes(path))return auth
   if(path==='/analytics')return Response.json(await analytics(env,url.searchParams))

@@ -16,6 +16,7 @@
   <link rel="icon" href="{{appearance.avatar}}">
   <link rel="stylesheet" href="styles.css">
   <script defer src="retro/projects.js"></script>
+  <script defer src="game-details.js"></script>
   <script defer src="script.js"></script>
 </head>
 <body id="top">
@@ -30,10 +31,10 @@
         </div>
       </div>
       <nav aria-label="Main">
-        <a href="#work">Games</a>
-        <a href="#archive">Projects</a>
-        <a href="#about">About</a>
-        <a href="#contact">Contact</a>
+        <a href="#work">{{home.navGames}}</a>
+        <a href="#archive">{{home.navProjects}}</a>
+        <a href="#about">{{home.navAbout}}</a>
+        <a href="#contact">{{home.navContact}}</a>
       {{photoLink}}</nav>
     </header>
 
@@ -43,11 +44,11 @@
           <p><strong>{{home.greeting}}</strong> {{home.intro}}</p>
           <p>{{home.interests}} <a href="#archive">{{home.projectsLink}}</a> {{home.below}}</p>
           <div class="socials">
-            <a class="itch" href="{{settings.itch}}"><img src="assets/itchdotio.svg" alt="">Play on itch.io</a>
-            <a href="{{settings.github}}"><img src="assets/github.svg" alt="">GitHub</a>
+            <a class="itch" href="{{settings.itch}}"><img src="assets/itchdotio.svg" alt="">{{home.itchLabel}}</a>
+            <a href="{{settings.github}}"><img src="assets/github.svg" alt="">{{home.githubLabel}}</a>
             <a href="mailto:{{settings.email}}" title="{{settings.email}}">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg>
-              Email
+              {{home.emailLabel}}
             </a>
           </div>
         </div>

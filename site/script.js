@@ -103,6 +103,7 @@ function renderGames() {
     preview.onclick = () => openViewer(project);
     const detail = unreleased(project) ? "Unreleased" : project.highlight;
     card.append(cover, preview, createElement("small", detail || project.tools));
+    appendGameDetails(card, project);
     games.append(card);
   }
   document.querySelector("#work").hidden = !games.children.length;
@@ -204,6 +205,7 @@ function createProjectEntry(project) {
   }
   const status = project.links?.length ? (statusLabels[project.status] || project.status) : "No public page";
   body.append(heading, createElement("p", project.description));
+  appendGameDetails(body, project, true);
   const meta = createElement("small", project.tools);
   meta.append(createElement("span", status));
   row.append(body, meta);

@@ -1,0 +1,246 @@
+{
+  "revision": "a21492b8e0abf9c4a65d96b1d29ff6c6840a73f4",
+  "paths": [
+    "assets/Inter-OFL.txt",
+    "assets/cranked.png",
+    "assets/frozen-fries.png",
+    "assets/github.svg",
+    "assets/grain.svg",
+    "assets/inter.woff2",
+    "assets/itchdotio.svg",
+    "assets/kltzqu.jpg",
+    "assets/little-seeds.png",
+    "index.html",
+    "retro/media/cardboard-1.png",
+    "retro/media/cardboard-2.png",
+    "retro/media/cranked0.png",
+    "retro/media/cranked1.png",
+    "retro/media/cranked2.png",
+    "retro/media/cranked3.png",
+    "retro/media/fries-01.webp",
+    "retro/media/fries-02.webp",
+    "retro/media/fries-03.webp",
+    "retro/media/klgram.webp",
+    "retro/media/klpocket-guest.webp",
+    "retro/media/klpocket-landing.webp",
+    "retro/media/machinelearning-demo.webm",
+    "retro/media/machinelearning.webp",
+    "retro/media/playground.webp",
+    "retro/media/pointengine.webp",
+    "retro/media/seeds-01.webp",
+    "retro/media/seeds-02.webp",
+    "retro/media/seeds-03.webp",
+    "retro/projects.js",
+    "script.js",
+    "styles.css"
+  ],
+  "hashes": {
+    "assets/Inter-OFL.txt": "3b0a5fca3d17942cde889069889dedbbbd075e9b599968c82a95f4d944e9b345",
+    "assets/cranked.png": "129a22a2902069f20bdc413e5a91d43f393cd2699c0c2aa08e9657594b1d2fb0",
+    "assets/frozen-fries.png": "f75834158df46e2f542f34247f355f6f6ab06258ebe6547ca50463fc417ee55c",
+    "assets/github.svg": "3bf8cceead820aec50d4ee825a3fd02c5a1cd6665cc9cf4cbf3d9c8861a204bb",
+    "assets/grain.svg": "1ef54701d9f10455896b216eb76df311e492cff1c2e093c29331ce2ca1a79192",
+    "assets/inter.woff2": "7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90",
+    "assets/itchdotio.svg": "27773dda3b6a55485de3edf6166ee9a4ead80844c4086086d772b21e57246138",
+    "assets/kltzqu.jpg": "a1f5a49e4ebdb7e41c3a551744a91b8baebbd5d2e5f2b20ccfcc7786c702a4ab",
+    "assets/little-seeds.png": "a1fa83d2b24efeca66976be53d23433adad161e8767063a548d48a2319c30a43",
+    "retro/media/cardboard-1.png": "49e7184fafe4ea211e7885705289dd759cd004d51dfebfe5fc253b09d6a49734",
+    "retro/media/cardboard-2.png": "803b83b55d01ceea4b5d1931afac59bea6c231d3ae5fa576d9e6562adb8b6e64",
+    "retro/media/cranked0.png": "3c66cf8a70ce612dc8778fb802acbf18cb50e87b6f75a466be95c1c2623a04ba",
+    "retro/media/cranked1.png": "04e42bf43dbfd381ebd3323ece9e48dbf9d107549bcc8b90f5eef0a6692850be",
+    "retro/media/cranked2.png": "395cb5c2430653cfcbc8582e9b1fab6fad531d1b571762ee9fdf21532dd51bf7",
+    "retro/media/cranked3.png": "c05aaf424adbed9a8eb26290869174bf3ad6be546cd7ca3368445cd2ea3c062d",
+    "retro/media/fries-01.webp": "f3536b7cdaa437003baed2889f299bdede0496e4c9944dcf3b2ee2944e95883f",
+    "retro/media/fries-02.webp": "eba9f6f56063ccbb57d683a06f1f7bdb87afc0bf851147199f0603c20394c2e3",
+    "retro/media/fries-03.webp": "3aee9006f6f1fccf4e38cbe620a8d725d433ad082fb52cd2efe086c6f3c236bd",
+    "retro/media/klgram.webp": "8f7801fdef1bd6da1de6456f1912e2b6ac2d1ce88414420b6c483a8383f307cc",
+    "retro/media/klpocket-guest.webp": "6a1d36fec196c1cbe8a4c895a3bb40b706a58874de7e79a9e20f83add7e99b8a",
+    "retro/media/klpocket-landing.webp": "9bc13630986396b98dcdb10360427dca80693dfb7592868bd2f83546cd14a521",
+    "retro/media/machinelearning-demo.webm": "d4a9efa4bdfc34541c5651c4a408c3658f8f15b60f9fd2cf15962869b22ddae4",
+    "retro/media/machinelearning.webp": "90c38caaac2054bcd957efd0f9133ff41a6d29cc9eb498cdabd123b97e223c8a",
+    "retro/media/playground.webp": "cd50e2d6e2e43c9c4f72d8505ed3ed6a874bbd316451b4bdf2b926b4b9abe89c",
+    "retro/media/pointengine.webp": "b573f8d5d8b13d98f0bde4953ea1ae2ae3e850fda4ca50c7182d7b12d3541e66",
+    "retro/media/seeds-01.webp": "f8a772f3527955a90aad1128f3a752898089b03c241cf35a2edea351c38da154",
+    "retro/media/seeds-02.webp": "3ec70fb8c3442f78d2398d66983dd1dc622c01b5c74945177f0ac6fd3e000668",
+    "retro/media/seeds-03.webp": "fd1fced1d96d5ae3485e3525004c9797e17e7848c9722976f8b80ea209d84623",
+    "styles.css": "684586b9d553c0ccc7b10498b5af03a8a8e0f494d1b36230d1cd6c6757a87217"
+  },
+  "projects": [
+    {
+      "title": "Frozen Fries",
+      "cover": "frozen-fries.png",
+      "scene": "fries-02.webp",
+      "splitScene": true,
+      "highlight": "First release",
+      "accent": "#ee9947",
+      "category": "games",
+      "tools": "Unity, C#, Blender",
+      "status": "released",
+      "description": "A two-minute horror game about a bag of frozen fries. I based it on a dream someone shared on Reddit.",
+      "featured": true,
+      "links": [
+        {
+          "label": "Play on itch.io",
+          "url": "https://kltzqu.itch.io/frozen-fries"
+        }
+      ],
+      "screenshots": [
+        "fries-01.webp",
+        "fries-02.webp",
+        "fries-03.webp"
+      ]
+    },
+    {
+      "title": "Cranked",
+      "cover": "cranked.png",
+      "scene": "cranked3.png",
+      "highlight": "Latest release",
+      "accent": "#ccc6af",
+      "category": "games",
+      "tools": "Unity, C#",
+      "status": "released",
+      "description": "You’re in an office full of giant spiders. Try turning a crank without making a sound. I wrote code and led our team for The MFG Gambler’s Jam.",
+      "featured": true,
+      "links": [
+        {
+          "label": "Play on itch.io",
+          "url": "https://kltzqu.itch.io/cranked"
+        }
+      ],
+      "screenshots": [
+        "cranked3.png",
+        "cranked1.png",
+        "cranked0.png",
+        "cranked2.png"
+      ]
+    },
+    {
+      "title": "Little Seeds",
+      "cover": "little-seeds.png",
+      "scene": "seeds-01.webp",
+      "highlight": "26,400+ downloads",
+      "accent": "#b9a66c",
+      "category": "games",
+      "tools": "Unity, C#",
+      "status": "released",
+      "description": "Take orders, grow plants and deliver them. Then the plants start acting weird. I led a team of four and worked on game design for my first jam.",
+      "featured": true,
+      "links": [
+        {
+          "label": "Play on itch.io",
+          "url": "https://kltzqu.itch.io/little-seeds"
+        }
+      ],
+      "screenshots": [
+        "seeds-01.webp",
+        "seeds-02.webp",
+        "seeds-03.webp"
+      ]
+    },
+    {
+      "title": "PointEngine",
+      "id": "pointengine",
+      "category": "tools",
+      "tools": "C++, OpenGL",
+      "status": "dev",
+      "description": "I wanted Godot’s speed and Unity’s components. I started this 3D engine in Java, then rewrote it in C++.",
+      "links": [
+        {
+          "label": "Code on GitHub",
+          "url": "https://github.com/kltz4074/PointEngine"
+        }
+      ],
+      "screenshots": [
+        "pointengine.webp"
+      ]
+    },
+    {
+      "title": "MachineLearning",
+      "category": "lab",
+      "tools": "Python, TensorFlow, Pygame",
+      "status": "prototype",
+      "description": "I used TensorFlow to teach an agent to find a red circle in a Pygame window.",
+      "links": [
+        {
+          "label": "Code on GitHub",
+          "url": "https://github.com/kltz4074/MachineLearning"
+        }
+      ],
+      "video": {
+        "file": "machinelearning-demo.webm",
+        "poster": "machinelearning.webp"
+      }
+    },
+    {
+      "title": "KLPocket",
+      "category": "apps",
+      "tools": "Web",
+      "status": "dev",
+      "description": "I made this to keep track of my spending and savings. You can try it in guest mode.",
+      "links": [
+        {
+          "label": "KLPocket",
+          "url": "https://klpocket.com/"
+        }
+      ],
+      "screenshots": [
+        "klpocket-landing.webp",
+        "klpocket-guest.webp"
+      ]
+    },
+    {
+      "title": "Playground",
+      "screenshots": [
+        "playground.webp"
+      ],
+      "category": "tools",
+      "tools": "Unity, C#",
+      "status": "prototype",
+      "description": "I use this Unity project to try out interactions and controls for keyboard, gamepad and touch.",
+      "links": [
+        {
+          "label": "Code on GitHub",
+          "url": "https://github.com/kltz4074/Playground"
+        }
+      ]
+    },
+    {
+      "title": "KLGRAM",
+      "screenshots": [
+        "klgram.webp"
+      ],
+      "category": "apps",
+      "tools": "TypeScript, React, Java",
+      "status": "prototype",
+      "description": "I started building a messenger to learn full-stack development. So far I’ve got sign-up working.",
+      "links": [
+        {
+          "label": "Code on GitHub",
+          "url": "https://github.com/kltz4074/KLGRAM"
+        }
+      ]
+    },
+    {
+      "title": "Create Cardboard",
+      "screenshots": [
+        "cardboard-2.png",
+        "cardboard-1.png"
+      ],
+      "category": "mods",
+      "tools": "Java, Fabric",
+      "status": "released",
+      "description": "I ported the cardboard blocks and items from Create on Forge to Fabric for Minecraft 1.20.1.",
+      "links": [
+        {
+          "label": "Code on GitHub",
+          "url": "https://github.com/kltz4074/create-cardboard-1.20.1"
+        },
+        {
+          "label": "Modrinth",
+          "url": "https://modrinth.com/mod/creates-cardboard"
+        }
+      ]
+    }
+  ],
+  "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>kltzqu — Indie Game Developer &amp; Game Director</title>\n  <meta name=\"theme-color\" content=\"#090909\">\n  <meta name=\"description\" content=\"Eugene (kltzqu), indie game developer and game director. Explore Cranked, Little Seeds, Frozen Fries, PointEngine and other software experiments.\">\n  <meta property=\"og:title\" content=\"kltzqu — Indie Game Developer &amp; Game Director\">\n  <meta property=\"og:type\" content=\"website\">\n  <meta property=\"og:description\" content=\"Short horror games, tools and experiments by Eugene.\">\n  <meta property=\"og:image\" content=\"https://kltzqu.com/retro/media/fries-02.webp\">\n  <meta property=\"og:image:alt\" content=\"An empty street at night in Frozen Fries\">\n  <meta name=\"twitter:card\" content=\"summary_large_image\">\n  <link rel=\"preload\" href=\"retro/media/fries-02.webp\" as=\"image\">\n  <link rel=\"icon\" href=\"assets/kltzqu.jpg\">\n  <link rel=\"stylesheet\" href=\"styles.css\">\n  <script defer src=\"retro/projects.js\"></script>\n  <script defer src=\"script.js\"></script>\n</head>\n<body id=\"top\">\n  <div class=\"scenes\" aria-hidden=\"true\"></div>\n  <div class=\"page\">\n    <header>\n      <div class=\"identity\">\n        <img src=\"assets/kltzqu.jpg\" width=\"84\" height=\"84\" alt=\"\">\n        <div>\n          <h1>kltzqu</h1>\n          <p>Indie game developer</p>\n        </div>\n      </div>\n      <nav aria-label=\"Main\">\n        <a href=\"#work\">Games</a>\n        <a href=\"#archive\">Projects</a>\n        <a href=\"#about\">About</a>\n        <a href=\"#contact\">Contact</a>\n      </nav>\n    </header>\n\n    <main>\n      <section class=\"intro\" aria-label=\"Introduction\">\n        <div>\n          <p><strong>Hi, I’m kltzqu.</strong> I’m a game dev and programmer.</p>\n          <p>I love making atmospheric and psychological horror games. Check out my <a href=\"#archive\">projects</a> below!</p>\n          <div class=\"socials\">\n            <a class=\"itch\" href=\"https://kltzqu.itch.io/\"><img src=\"assets/itchdotio.svg\" alt=\"\">Play on itch.io</a>\n            <a href=\"https://github.com/kltz4074\"><img src=\"assets/github.svg\" alt=\"\">GitHub</a>\n            <a href=\"mailto:kltzqu@gmail.com\" title=\"kltzqu@gmail.com\">\n              <svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M2 5a2 2 0 0 1 3-1l7 5.3L19 4a2 2 0 0 1 3 1v13a2 2 0 0 1-2 2h-2V10.5L12 15l-6-4.5V20H4a2 2 0 0 1-2-2Z\"/></svg>\n              Gmail\n            </a>\n          </div>\n        </div>\n        <ul class=\"stats\" aria-label=\"Achievements\">\n          <li><strong>30,000+</strong> total game downloads</li>\n          <li><strong>4+</strong> years of development</li>\n        </ul>\n      </section>\n\n      <section id=\"work\">\n        <div class=\"section-head\">\n          <h2>Games</h2>\n        </div>\n        <div id=\"games\"></div>\n      </section>\n\n      <section id=\"archive\">\n        <div class=\"section-head\">\n          <h2>Other projects</h2>\n        </div>\n        <div id=\"list\"></div>\n      </section>\n\n      <section id=\"about\">\n        <h2>About me</h2>\n        <p>I started programming and developing games when I was 11 years old.</p>\n        <p>I’ve tried out many different engines, frameworks, and programming languages. Even when I’ve stepped away from game development, I’ve always found my way back to it sooner or later.</p>\n        <p>I’ve always loved the concept of games—the idea of creating worlds that others can step into has fascinated me for as long as I can remember. I want to make psychological horror games that evoke unique emotions and give people experiences they’ll remember for a long time.</p>\n        <p>Beyond game development, I also build applications and robots, and I just generally love experimenting with computers!</p>\n        <p>With every project, I move forward and improve my skills.</p>\n        <p>I don’t know exactly what I’ll be doing in a few years, but one thing is certain: <strong>I’ll always be creating something :)</strong></p>\n      </section>\n\n      <section id=\"contact\">\n        <h2>Contact</h2>\n        <p>Email me at <a href=\"mailto:kltzqu@gmail.com\">kltzqu@gmail.com</a>.</p>\n      </section>\n    </main>\n  </div>\n\n  <dialog id=\"screenshot-viewer\" aria-labelledby=\"viewer-title\">\n    <div class=\"viewer-head\">\n      <span id=\"viewer-title\"></span>\n      <button id=\"close\" aria-label=\"Close\" autofocus>×</button>\n    </div>\n    <div id=\"screen\"></div>\n    <div class=\"switch\">\n      <button id=\"back\" aria-label=\"Previous image\">←</button>\n      <span class=\"image-counter\" aria-live=\"polite\"></span>\n      <button id=\"forward\" aria-label=\"Next image\">→</button>\n    </div>\n  </dialog>\n</body>\n</html>\n\n\n\n\n"
+}

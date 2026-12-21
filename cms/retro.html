@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="style.css">
     <title>{{retro.title}}</title>
     <script defer src="projects.js"></script>
+    <script defer src="../game-details.js"></script>
     <script defer src="app.js"></script>
   </head>
 
@@ -17,10 +18,10 @@
     <header>
       <nav aria-label="Main">
         <a class="brand" href="#top" aria-label="Back to top"><img src="mark.svg" width="44" height="30" alt="KL"></a>
-        <a href="#work">Games</a>
-        <a href="#archive">Projects</a>
-        <a href="#about">About</a>
-        <a class="contact-button" href="#contact">Contact ↗</a>
+        <a href="#work">{{retro.navGames}}</a>
+        <a href="#archive">{{retro.navProjects}}</a>
+        <a href="#about">{{retro.navAbout}}</a>
+        <a class="contact-button" href="#contact">{{retro.navContact}} ↗</a>
       {{photoLink}}</nav>
     </header>
 
@@ -35,27 +36,27 @@
         <h1>{{retro.name}}<span>.</span></h1>
         <p>{{retro.intro}}</p>
         <div class="socials">
-          <a href="{{settings.itch}}" aria-label="itch.io" title="itch.io">
+          <a href="{{settings.itch}}" aria-label="{{retro.itchLabel}}" title="{{retro.itchLabel}}">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M2 7 5 3h14l3 4v2a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0ZM4 12v8h16v-8m-12 5 1-2h6l1 2"/>
             </svg>
           </a>
-          <a href="{{settings.github}}" aria-label="GitHub" title="GitHub">
+          <a href="{{settings.github}}" aria-label="{{retro.githubLabel}}" title="{{retro.githubLabel}}">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M9 22v-4c-4 1-4-2-6-2m12 6v-4c0-1-.3-2-1-2.5 4-.5 7-2 7-7 0-1.5-.6-3-2-4 .4-1 .4-2 0-3-2 0-3 .6-4 1.4a14 14 0 0 0-6 0C8 2.1 7 1.5 5 1.5c-.4 1-.4 2 0 3-1.4 1-2 2.5-2 4 0 5 3 6.5 7 7-.7.5-1 1.5-1 2.5"/>
             </svg>
           </a>
-          <a href="{{settings.sketchfab}}" aria-label="Sketchfab" title="Sketchfab">
+          <a href="{{settings.sketchfab}}" aria-label="{{retro.sketchfabLabel}}" title="{{retro.sketchfabLabel}}">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="m12 2 9 5v10l-9 5-9-5V7ZM3 7l9 5 9-5m-9 5v10"/>
             </svg>
           </a>
-          <a href="{{settings.telegram}}" aria-label="Telegram" title="Telegram">
+          <a href="{{settings.telegram}}" aria-label="{{retro.telegramLabel}}" title="{{retro.telegramLabel}}">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="m2 11 20-8-4 18-7-6 5-6-8 5Z"/>
             </svg>
           </a>
-          <a href="mailto:{{settings.retroEmail}}" aria-label="Email" title="Email">
+          <a href="mailto:{{settings.email}}" aria-label="{{retro.emailLabel}}" title="{{retro.emailLabel}}">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <rect x="2" y="4" width="20" height="16" rx="3"/>
               <path d="m3 6 9 7 9-7"/>
@@ -90,7 +91,7 @@
         <h2>{{retro.about}}</h2>
         <p>{{retro.experience}}</p>
         <p>{{retro.engine}}</p>
-        <p>{{retro.journal}} <a href="{{settings.telegram}}">Telegram</a>.</p>
+        <p>{{retro.journal}} <a href="{{settings.telegram}}">{{retro.telegramLabel}}</a>.</p>
         <h3>{{retro.skills}}</h3>
         <ul class="skills">{{skills}}</ul>
       </section>
@@ -99,7 +100,7 @@
         <h2>{{retro.contactHeading}}</h2>
         <p>{{retro.invitation}}</p>
         <div class="links">
-          <a href="mailto:{{settings.retroEmail}}">{{settings.retroEmail}}</a>
+          <a href="mailto:{{settings.email}}">{{settings.email}}</a>
           <span>{{retro.discord}}</span>
         </div>
       </section>

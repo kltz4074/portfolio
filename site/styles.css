@@ -332,3 +332,7 @@ html:has(dialog[open]) {overflow: hidden}
 
 
 
+
+.game-details {margin-top: .55rem; font-size: 13px; overflow-wrap: anywhere}
+.game-details summary {cursor: pointer; color: var(--link)}
+.game-details p {margin-top: .45rem; text-align: left; white-space: pre-line}
