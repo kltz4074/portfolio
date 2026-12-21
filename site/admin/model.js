@@ -106,10 +106,10 @@ export function validate(d){
         shape(link,'url label')
         check(required(link.label)&&url(link.url),'Links need a label and HTTPS URL')
       }
-      check(Array.isArray(p.screenshots)&&p.screenshots.length<=64&&p.screenshots.every(required)&&(!p.featured||p.screenshots.length),'Featured entries need a screenshot')
+      check(Array.isArray(p.screenshots)&&p.screenshots.length<=64&&p.screenshots.every(required)&&(!p.featured||p.screenshots.length||(group==='projects'&&(p.cover||p.video?.poster))),'Featured games need a screenshot. Featured projects need a cover, screenshot or poster.')
       if(p.video!==undefined){
         shape(p.video,'file poster')
-        check(p.video.file==='retro/media/machinelearning-demo.webm'&&required(p.video.poster))
+        check(typeof p.video.file==='string'&&legacy.test(p.video.file)&&p.video.file.endsWith('.webm')&&required(p.video.poster),'Select a repository WebM and poster')
       }
     }
   }

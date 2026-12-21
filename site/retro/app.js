@@ -28,20 +28,22 @@ let viewerImageIndex = 0;
 function renderGames() {
   const games = document.querySelector("#games");
   for (const project of projects) {
-    if (!project.featured || !project.screenshots?.length) continue;
+    if (!project.featured || !(project.screenshots?.length || project.cover || project.video)) continue;
 
     const card = createElement("article");
     const cover = createElement("button");
     if (project.accent) cover.style.setProperty("--cover-color", project.accent);
     const image = createElement("img");
-    showScreenshot(image, project, 0);
-    cover.setAttribute("aria-label", `View ${project.title} screenshots`);
+    if (project.category === "games") showScreenshot(image, project, 0);
+    else showCover(image, project);
+    cover.setAttribute("aria-label", `View ${project.title} ${project.screenshots.length ? "screenshots" : "cover"}`);
     cover.addEventListener("click", () => openViewer(project));
     const title = createElement("span", project.title);
     title.className = "cover-title";
     cover.append(image, title);
 
     card.append(cover);
+    if (project.video) appendDemo(card, project);
     if (project.category !== "games") card.append(createElement("p", project.description));
     for (const { label, url } of project.links ?? []) {
       const link = createElement("a", label);
@@ -75,13 +77,24 @@ function formatImageCount(index, total) {
   return `${format(index + 1)} / ${format(total)}`;
 }
 
+function showCover(image, project) {
+  if (!project.cover) return showScreenshot(image, project, 0);
+  image.src = mediaURL(project.cover);
+  image.alt = project.coverAlt || project.title + " cover";
+}
+
 function showScreenshot(image, project, index) {
+  if (!project.screenshots.length) {
+    image.src = mediaURL(project.cover || project.video.poster);
+    image.alt = (project.cover ? project.coverAlt : project.posterAlt) || project.title;
+    return;
+  }
   image.src = mediaURL(project.screenshots[index]);
-  image.alt = `${project.title} screenshot ${index + 1}`;
+  image.alt = project.screenshotAlts?.[index] || `${project.title} screenshot ${index + 1}`;
 }
 
 function moveViewerImage(direction) {
-  const total = viewedProject.screenshots.length;
+  const total = Math.max(1, viewedProject.screenshots.length);
   viewerImageIndex = (viewerImageIndex + direction + total) % total;
 
   showScreenshot(viewerImage, viewedProject, viewerImageIndex);
@@ -135,19 +148,25 @@ function addFilterOptions(select, emptyLabel, labels) {
   }
 }
 
+function appendDemo(container, project) {
+  const video = createElement("video");
+  video.src = mediaURL(project.video.file);
+  video.poster = mediaURL(project.video.poster);
+  video.setAttribute("aria-label", project.videoAlt || project.posterAlt || project.title + " demo");
+  video.controls = true;
+  video.playsInline = true;
+  video.preload = "none";
+  container.append(video);
+}
+
 function appendProjectMedia(container, project) {
-  if (project.video) {
-    const video = createElement("video");
-    video.src = mediaURL(project.video.file);
-    if (project.video.poster) video.poster = mediaURL(project.video.poster);
-    video.controls = true;
-    container.append(video);
-  } else if (project.screenshots?.length) {
+  if (project.video) appendDemo(container, project);
+  if (project.cover || project.screenshots?.length) {
     const button = createElement("button");
     const image = createElement("img");
     button.type = "button";
-    button.setAttribute("aria-label", `View ${project.title} screenshots`);
-    showScreenshot(image, project, 0);
+    button.setAttribute("aria-label", `View ${project.title} ${project.screenshots.length ? "screenshots" : "cover"}`);
+    showCover(image, project);
     button.append(image);
     button.addEventListener("click", () => openViewer(project));
     container.append(button);

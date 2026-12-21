@@ -2,15 +2,19 @@ import {validate} from './model.js'
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 export function render(d,templates,resolve=p=>p){
   validate(d)
+  const labels=new Map(d.media.map(m=>[m.path,m.alt.trim()]))
+  const alt=path=>labels.get(path)||''
   const projects=[...d.games,...d.projects].filter(p=>p.visible).map(p=>{
     const links=[...p.links]
     if(p.trailer)links.push({url:p.trailer,label:'Trailer'})
-    return {...p,links,cover:p.cover&&resolve(p.cover),scene:p.scene&&resolve(p.scene),screenshots:p.screenshots.map(resolve),
+    return {...p,links,coverAlt:alt(p.cover),screenshotAlts:p.screenshots.map(alt),
+      videoAlt:alt(p.video?.file),posterAlt:alt(p.video?.poster),cover:p.cover&&resolve(p.cover),scene:p.scene&&resolve(p.scene),screenshots:p.screenshots.map(resolve),
       video:p.video&&{...p.video,poster:resolve(p.video.poster)}}
   })
   const background=projects.find(p=>p.featured)
   const special={
-    background:escape(background?.scene||background?.screenshots[0]||resolve(d.settings.ogImage)),
+    avatarAlt:escape(alt(d.appearance.avatar)),
+    background:escape(background?.scene||background?.screenshots[0]||background?.cover||background?.video?.poster||resolve(d.settings.ogImage)),
     skills:d.retro.skillList.split(',').map(s=>'<li>'+escape(s.trim())+'</li>').join('')
   }
   function page(template,labels){
@@ -21,7 +25,7 @@ export function render(d,templates,resolve=p=>p){
       return escape(group==='appearance'?resolve(v):v)
     }).replaceAll('../blob:','blob:').replaceAll('../data:image/','data:image/')
   }
-  const photos=d.photos.filter(p=>p.visible).map(p=>'<figure><img loading="lazy" src="'+escape(resolve(p.image)).replace(/^(?!blob:|data:image\/)/,'../')+'" alt="'+escape(p.city)+'"><figcaption>'+escape(p.date)+' · '+escape(p.city)+'</figcaption></figure>').join('')
+  const photos=d.photos.filter(p=>p.visible).map(p=>'<figure><img loading="lazy" src="'+escape(resolve(p.image)).replace(/^(?!blob:|data:image\/)/,'../')+'" alt="'+escape(alt(p.image)||p.city)+'"><figcaption>'+escape(p.date)+' · '+escape(p.city)+'</figcaption></figure>').join('')
   return {home:page(templates.home,d.home),retro:page(templates.retro,d.retro),
     photography:templates.photography.replace('{{photos}}',()=>photos),
     projects, data:'const projects = '+JSON.stringify(projects).replaceAll('<','\\u003c')+';\n'}

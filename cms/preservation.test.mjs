@@ -212,3 +212,62 @@ test('active guide rejects legacy PAT instructions and scopes the deployment sho
   assert.equal(deploymentRevision(undefined,()=>'a'.repeat(40)),'a'.repeat(40))
   assert.doesNotMatch(read('site/admin/app.js'),/localStorage\.lastCommit/)
 })
+
+test('project covers work alone or with galleries in both shelf and archive',()=>{
+  const d=structuredClone(fixture),p=d.projects[0]
+  p.cover=d.games[0].cover
+  d.media.push({path:p.cover,alt:'Cover artwork'})
+  for(const featured of [false,true])for(const shots of [fixture.projects[0].screenshots,[]]){
+    p.featured=featured
+    p.screenshots=shots
+    run(d)
+    const card=featured?lookup('#games').children.at(-1):lookup('#list').children[0]
+    const image=featured?card.children[0].children[0].children[0]:card.children[0].children[0]
+    assert.equal(image.src,p.cover)
+    assert.equal(image.alt,'Cover artwork')
+    card.children[featured?1:0].onclick()
+    const full=lookup('#screen').children[0]
+    assert.equal(full.src,shots[0]||p.cover)
+    if(!shots.length)assert.equal(full.alt,'Cover artwork')
+  }
+})
+test('demo, poster and screenshot coexist with playable controls and independent alt text',()=>{
+  const d=structuredClone(fixture),p=d.projects[1]
+  p.cover=d.games[1].cover
+  p.screenshots=[d.projects[0].screenshots[0]]
+  d.media.push({path:p.video.file,alt:'Training demo'},{path:p.screenshots[0],alt:'Engine screenshot'})
+  run(d)
+  const button=lookup('#list').children[1].children[0]
+  assert.equal(button.children[0].src,p.cover)
+  button.onclick()
+  const current=()=>lookup('#screen').children[0]
+  assert.equal(current().tag,'video')
+  assert.equal(current().poster,p.video.poster)
+  assert.equal(current()['aria-label'],'Training demo')
+  assert.equal(lookup('.switch').hidden,false)
+  lookup('#forward').onclick()
+  assert.equal(current().src,p.screenshots[0])
+  assert.equal(current().alt,'Engine screenshot')
+  lookup('#back').onclick()
+  assert.equal(current().src,p.video.file)
+  const video=p.video
+  delete p.video
+  run(d)
+  lookup('#list').children[1].children[0].onclick()
+  assert.equal(current().tag,'img')
+  for(const file of ['../other.webm','https://example.org/demo.webm','assets/unknown.webm']){
+    p.video={...video,file}
+    assert.throws(()=>release(d))
+  }
+})
+test('custom media text is escaped in static images and retained in gallery data',()=>{
+  const d=structuredClone(fixture),path=d.appearance.avatar
+  d.photography=true
+  d.photos.push({id:'sample',image:path,date:'2026-01-02',city:'Test',visible:true})
+  d.media.push({path,alt:'A "portrait" <test>'})
+  d.games[0].cover=path
+  const artifact=release(d)
+  for(const page of ['index.html','photography/index.html'])
+    assert.match(artifact.pages.get(page),/alt="A &quot;portrait&quot; &lt;test&gt;"/)
+  assert.equal(data(artifact)[0].coverAlt,d.media[0].alt)
+})

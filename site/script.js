@@ -1,6 +1,6 @@
 // Support both the original standalone data file and generated CMS paths.
 const mediaPath = projects.some(p => p.screenshots?.some(s => !s.includes("/"))) ? "retro/media/" : "";
-const isFeatured = project => Boolean(project.featured && project.screenshots?.length);
+const isFeatured = project => Boolean(project.featured && (project.screenshots?.length || project.cover || project.video?.poster));
 const unreleased = project => project.category === "games" && project.status !== "released";
 const gallery = projects.filter(isFeatured);
 const pointer = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
@@ -18,7 +18,7 @@ function setupScenes() {
       scene.hidden = true;
       if (scene.classList.contains("active")) show(0);
     };
-    image.src = mediaPath + (project.scene || project.screenshots[0]);
+    image.src = mediaPath + (project.scene || project.screenshots[0] || project.cover || project.video.poster);
     scene.append(image);
     // Keep both streetlights visible around the central column on wide screens.
     if (project.splitScene) {
@@ -65,12 +65,13 @@ function linkTo(project) {
   return link;
 }
 
-function thumbnail(file, fallback) {
+function thumbnail(file, fallback, alt, fallbackAlt) {
   const image = new Image();
-  image.alt = "";
+  image.alt = alt || "";
   image.loading = "lazy";
   image.onerror = () => {
     if (fallback) {
+      image.alt = fallbackAlt || "";
       image.src = fallback;
       fallback = null;
     } else {
@@ -90,16 +91,17 @@ function renderGames() {
     cover.className = "cover";
     const art = createElement("div");
     art.className = "art";
-    const screenshot = mediaPath + project.screenshots[0];
+    const screenshot = mediaPath + (project.screenshots[0] || project.video?.poster || project.cover);
     const file = project.cover ? (mediaPath ? "assets/" : "") + project.cover : screenshot;
-    art.append(thumbnail(file, project.cover ? screenshot : null));
+    const fallbackAlt = project.screenshots.length ? project.screenshotAlts?.[0] : project.posterAlt;
+    art.append(thumbnail(file, file !== screenshot ? screenshot : null, project.cover ? project.coverAlt : fallbackAlt, fallbackAlt));
     const title = createElement("h3", project.title);
     if (project.links?.length) cover.title = project.links[0].label;
     cover.append(art, title);
     const preview = createElement("button");
     preview.className = "preview";
-    preview.setAttribute("aria-label", "View " + project.title + " screenshots");
-    preview.title = "Screenshots";
+    preview.title = project.video ? "Video demo" : project.screenshots.length ? "Screenshots" : "Cover";
+    preview.setAttribute("aria-label", "View " + project.title + " " + preview.title.toLowerCase());
     preview.onclick = () => openViewer(project);
     const detail = unreleased(project) ? "Unreleased" : project.highlight;
     card.append(cover, preview, createElement("small", detail || project.tools));
@@ -117,27 +119,32 @@ let current;
 
 function showMedia(step) {
   const {title, video, screenshots = []} = viewedProject;
-  controls.hidden = Boolean(video) || screenshots.length < 2;
+  const total = Math.max(1, screenshots.length + Number(Boolean(video)));
+  current = (current + step + total) % total;
+  controls.hidden = total < 2;
+  viewer.querySelector(".image-counter").textContent = (current + 1) + " / " + total;
   let item;
-  if (video) {
+  if (video && current === 0) {
     item = createElement("video");
     item.src = mediaPath + video.file;
     item.poster = mediaPath + video.poster;
+    item.setAttribute("aria-label", viewedProject.videoAlt || viewedProject.posterAlt || title + " demo");
     item.controls = true;
     item.playsInline = true;
     item.muted = true;
     item.autoplay = true;
   } else {
-    current = (current + step + screenshots.length) % screenshots.length;
+    const index = current - Number(Boolean(video));
     item = new Image();
-    item.src = mediaPath + screenshots[current];
-    item.alt = title + " screenshot " + (current + 1);
+    item.src = screenshots.length ? mediaPath + screenshots[index] : viewedProject.cover;
+    item.alt = screenshots.length ? viewedProject.screenshotAlts?.[index] || title + " screenshot " + (index + 1)
+      : viewedProject.coverAlt || title + " cover";
     item.classList.toggle("unreleased", unreleased(viewedProject));
-    viewer.querySelector(".image-counter").textContent = (current + 1) + " / " + screenshots.length;
   }
   item.onerror = () => {
     if (item.isConnected) viewerContent.replaceChildren("Preview unavailable");
   };
+  viewerContent.querySelector("video")?.pause?.();
   viewerContent.replaceChildren(item);
 }
 
@@ -153,13 +160,16 @@ document.querySelector("#back").onclick = () => showMedia(-1);
 document.querySelector("#forward").onclick = () => showMedia(1);
 document.querySelector("#close").onclick = () => viewer.close();
 viewer.onclose = () => {
-  if (!viewer.open) viewerContent.replaceChildren();
+  if (!viewer.open) {
+    viewerContent.querySelector("video")?.pause?.();
+    viewerContent.replaceChildren();
+  }
 };
 viewer.onclick = event => {
   if (event.target === viewer) viewer.close();
 };
 viewer.onkeydown = event => {
-  if (controls.hidden || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.target?.tagName === "VIDEO" || controls.hidden || event.altKey || event.ctrlKey || event.metaKey) return;
   if (event.key === "ArrowLeft") showMedia(-1);
   if (event.key === "ArrowRight") showMedia(1);
 };
@@ -184,11 +194,14 @@ function createProjectEntry(project) {
   row.className = "entry";
   if (project.id) row.id = project.id;
   const poster = project.video?.poster || project.screenshots?.[0];
-  if (poster) {
+  if (project.cover || poster) {
     const preview = createElement("button");
     preview.className = project.video ? "thumb video" : "thumb";
-    preview.setAttribute("aria-label", (project.video ? "Play demo of " : "View screenshots of ") + project.title);
-    preview.append(thumbnail(project.cover || mediaPath + poster));
+    const alt = project.video ? project.posterAlt : project.screenshotAlts?.[0];
+    const action = project.video ? "Play demo of " : poster ? "View screenshots of " : "View cover of ";
+    preview.setAttribute("aria-label", action + project.title);
+    preview.append(thumbnail(project.cover || mediaPath + poster, project.cover && poster ? mediaPath + poster : null,
+      project.cover ? project.coverAlt : alt, alt));
     preview.classList.toggle("unreleased", unreleased(project));
     preview.onclick = () => openViewer(project);
     row.append(preview);

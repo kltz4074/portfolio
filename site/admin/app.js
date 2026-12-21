@@ -184,7 +184,17 @@ function edit(group,p){
   p.links.forEach((l,i)=>pane.append(...fields(l,['label','url']),bar(button('Remove link',()=>{change(()=>p.links.splice(i,1));again()}),i?button('Make primary',()=>{change(()=>move(p.links,i,0));again()}):'')))
   for(const title of game?['Play on itch.io','Additional link']:['Code on GitHub','Live website','Additional link'])
     pane.append(button('+ '+title,()=>{change(()=>p.links.push({label:title,url:''}));again()}))
-  pane.append(...fields(p,['trailer',...(game?['releaseDate','genres','tags','roles','team','jam','rankings','achievements']:[])]),button('Done',()=>dialog.close(),'primary'))
+  const demos=option(['No local demo',...library().filter(path=>path.endsWith('.webm'))],file=>{
+    change(()=>{
+      if(file==='No local demo')delete p.video
+      else p.video={file,poster:p.video?.poster||p.cover||p.screenshots[0]||''}
+    })
+    again()
+  })
+  demos.value=p.video?.file||'No local demo'
+  pane.append(el('h2','Video'),el('label',['Repository WebM',demos]))
+  if(p.video)pane.append(imageField(p.video,'poster','Video poster',refresh),thumb(p.video.file))
+  pane.append(input('Trailer link (HTTPS)',p.trailer,v=>change(()=>p.trailer=v,false,true)),...fields(p,[...(game?['releaseDate','genres','tags','roles','team','jam','rankings','achievements']:[])]),button('Done',()=>dialog.close(),'primary'))
 }
 function move(list,from,to){list.splice(to,0,list.splice(from,1)[0])}
 dialog.addEventListener('close',()=>{if(doc)draw()})
@@ -284,7 +294,7 @@ function catalog(group){
         img.onload=()=>info.textContent+=' · '+img.naturalWidth+' × '+img.naturalHeight
         line.append(button('Details',()=>{
           const m=doc.media.find(v=>v.path===path)
-          modal('Media',thumb(path),el('p',path),input('Alt text',m?.alt||'',v=>change(()=>{
+          modal('Media',thumb(path),el('p',path),input(path.endsWith('.webm')?'Video accessibility label':'Alt text',m?.alt||'',v=>change(()=>{
             let entry=doc.media.find(x=>x.path===path)
             if(!entry){entry={path,alt:''};doc.media.push(entry)}
             entry.alt=v
