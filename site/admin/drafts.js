@@ -45,3 +45,29 @@ export async function endSession(revoke,persist,timeout=4000){
     return {revoked:server.status==='fulfilled',saved:local.status==='fulfilled'}
   }finally{clearTimeout(timer)}
 }
+
+// A confirmed Git ref update is final even if either browser store fails.
+// Report the commit first and bound the time spent waiting for local cleanup.
+export async function confirmPublication(result,{show,remember,persist},timeout=4000){
+  const revision=result?.revision
+  if(typeof revision!=='string'||!/^[a-f0-9]{40}$/.test(revision))
+    throw Error('Commit unconfirmed. Check History before retrying.')
+  show(revision)
+  const warnings=[]
+  try{remember(revision)}
+  catch{warnings.push('The deployment shortcut could not be saved. Use History to check this commit.')}
+  let timer
+  try{
+    await Promise.race([
+      Promise.resolve().then(persist),
+      new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('timeout')),timeout)})
+    ])
+  }catch{
+    warnings.push('Draft cleanup was not confirmed. An older draft may reappear. Compare it with this commit before discarding it. Do not publish it again.')
+  }finally{clearTimeout(timer)}
+  return warnings
+}
+export function deploymentRevision(confirmed,read){
+  if(confirmed)return confirmed
+  try{return read()}catch{return undefined}
+}

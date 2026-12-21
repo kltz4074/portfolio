@@ -114,3 +114,30 @@ test('Pages upload and deploy are gated on pinned Node, typecheck, tests and smo
   }
   assert.doesNotMatch(yaml,/continue-on-error|always\(\)|\|\| true/)
 })
+
+import {confirmPublication,deploymentRevision} from '../site/admin/drafts.js'
+test('confirmed publication survives blocked localStorage, aborted or stalled IndexedDB',async()=>{
+  const revision='a'.repeat(40)
+  for(const failure of ['none','shortcut','quota','stall','both']){
+    const events=[]
+    const warnings=await confirmPublication({revision},{
+      show:id=>events.push(id),
+      remember:()=>{events.push('remember');if(['shortcut','both'].includes(failure))throw Error('blocked')},
+      persist:()=>{
+        events.push('persist')
+        if(failure==='stall')return new Promise(()=>{})
+        if(['quota','both'].includes(failure))return Promise.reject(Error('quota'))
+      }
+    },10)
+    assert.deepEqual(events,[revision,'remember','persist'])
+    assert.equal(warnings.length,failure==='none'?0:failure==='both'?2:1)
+    if(['quota','stall','both'].includes(failure))assert.match(warnings.join(' '),/Do not publish it again/)
+  }
+  const blocked=()=>{throw Error('blocked')}
+  assert.equal(deploymentRevision(revision,blocked),revision)
+  assert.equal(deploymentRevision(undefined,blocked),undefined)
+  let changed=false
+  const effect=()=>{changed=true}
+  await assert.rejects(confirmPublication({revision:'bad'},{show:effect,remember:effect,persist:effect}),/unconfirmed/)
+  assert.equal(changed,false)
+})

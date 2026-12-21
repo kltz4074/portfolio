@@ -22,7 +22,7 @@ async function handle(r:Request,env:Env){
   const id=url.searchParams.get('revision')
   if(path==='/content')return Response.json(await repo.current())
   if(path==='/storage')return Response.json({bytes:(await repo.current()).size})
-  if(path==='/restore')return Response.json(await repo.historical(id||''))
+  if(path==='/restore')return Response.json(await repo.restore(id||'',url.searchParams.get('base')||''))
   if(path==='/history')return Response.json(await repo.history())
   if(path==='/deployment')return Response.json(await repo.deployment(id))
   const length=Number(r.headers.get('Content-Length'))

@@ -1,7 +1,7 @@
 import {repositorySlug} from '../site/admin/github.js'
 import {plan,templateNames} from '../cms/artifact.mjs'
 import {request,requireThat as check,Failure} from './auth.ts'
-import {validate,legacy,upload,usage,changes,images} from '../site/admin/model.js'
+import {validate,legacy,upload,usage,changes} from '../site/admin/model.js'
 export type Entry={path:string,sha:string,size:number,type:string,mode:string}
 type Publish={revision:string,doc:any,files:Record<string,string>,restore?:string}
 export const sha=(v:unknown)=>typeof v==='string'&&/^[a-f0-9]{40}$/.test(v)
@@ -66,6 +66,58 @@ export function repository(token:string){
     check(sha(rev)&&(await history()).some(c=>c.revision===rev))
     return snapshot(rev)
   }
+  // Read-only preflight, used both before replacing a draft and immediately
+  // before creating Git objects. Historical files stay in Git, never in the payload.
+  function prepare(old:Awaited<ReturnType<typeof snapshot>>,doc:any,files:Publish['files'],
+                   historic?:Awaited<ReturnType<typeof snapshot>>){
+    const current=new Map(old.media.map(m=>[m.path,m]))
+    const wanted=new Set<string>(doc.media.map((m:{path:string})=>m.path))
+    const archived=new Map(historic?.media.map(m=>[m.path,m]))
+    const listed=new Set<string>(historic?.doc.media.map((m:{path:string})=>m.path))
+    const uploads=Object.keys(files)
+    check(uploads.length<=20,400,'At most 20 new uploads per publish. Historical blobs do not count.')
+    check(uploads.every(p=>upload.test(p)&&wanted.has(p)&&!current.has(p)&&!listed.has(p)),400,'Unexpected upload or historical path collision')
+    const tree:Array<{path:string,mode:string,type:string,sha?:string|null,content?:string}>=[]
+    const proposed=old.release!
+    let removed=0,restored=0
+    for(const {path} of old.doc.media){
+      if(!wanted.has(path)&&upload.test(path)){
+        check(current.has(path)&&!usage(doc,path).length,400,'Cannot remove missing or referenced media')
+        tree.push({path:'site/'+path,mode:'100644',type:'blob',sha:null})
+        proposed.inventory.delete(path)
+        current.delete(path)
+        removed++
+      }
+    }
+    for(const p of wanted){
+      if(listed.has(p)&&upload.test(p)){
+        const entry=archived.get(p)
+        check(entry&&entry.size>0,400,'Historical media is missing. Restore blocked.')
+        check(!current.has(p)||current.get(p)?.sha===entry.sha,409,'Historical media differs at the same path. Restore blocked.')
+        if(!current.has(p)){
+          tree.push({path:'site/'+p,mode:'100644',type:'blob',sha:entry.sha})
+          current.set(p,entry)
+          restored++
+        }
+      }else if(!current.has(p)){
+        check(uploads.includes(p),400,'Missing file. No changes published.')
+        webp(files[p])
+      }
+      proposed.inventory.add(p)
+    }
+    try{plan(doc,proposed.templates,proposed.inventory,true)}
+    catch{throw new Failure(400,'Production validation failed. Check media, page templates and analytics markers.')}
+    const content=JSON.stringify(doc,null,2)+'\n'
+    check(new TextEncoder().encode(content).length<950000)
+    return {tree,current,uploads,content,restored,removed}
+  }
+  async function restore(rev:string,base:string){
+    check(sha(base)&&await head()===base,409,'Repository changed. Reload and reconcile before restoring.')
+    const old=await snapshot(base,true)
+    const historic=await historical(rev)
+    const {restored,removed}=prepare(old,historic.doc,{},historic)
+    return {revision:rev,base,doc:historic.doc,restored,removed}
+  }
   async function publish(input:Publish){
     check(input&&sha(input.revision)&&input.files&&Object.getPrototypeOf(input.files)===Object.prototype)
     const {revision,doc,files}=input
@@ -74,35 +126,13 @@ export function repository(token:string){
     const old=await snapshot(revision,true)
     const diff=changes(old.doc,doc)
     check(diff.length,409,'No changes')
-    const known=new Set(old.media.map(v=>v.path))
-    const wanted=new Set<string>(doc.media.map((m:{path:string})=>m.path))
-    const historic=input.restore?(await historical(input.restore)).media:[]
-    const added=[...wanted].filter(p=>!known.has(p))
-    check(added.length<=20&&Object.keys(files).every(p=>added.includes(p)))
-    for(const p of images(doc))check(known.has(p)||wanted.has(p),400,'Missing media')
-    const tree:Array<{path:string,mode:string,type:string,sha?:string|null,content?:string}>=[]
-    for(const {path} of old.doc.media){
-      if(!wanted.has(path)&&upload.test(path)){
-        check(known.has(path)&&!usage(doc,path).length,400,'File still referenced')
-        tree.push({path:'site/'+path,mode:'100644',type:'blob',sha:null})
-      }
-    }
-    for(const p of added){
-      check(upload.test(p))
-      if(files[p])webp(files[p])
-      else check(historic.some(m=>m.path===p),400,'Missing file')
-    }
-    const proposed=old.release!
-    for(const p of added)proposed.inventory.add(p)
-    for(const v of tree)if(v.sha===null)proposed.inventory.delete(v.path.slice(5))
-    try{plan(doc,proposed.templates,proposed.inventory,true)}
-    catch{throw new Failure(400,'Production validation failed. Check media, page templates and analytics markers.')}
-    const content=JSON.stringify(doc,null,2)+'\n'
-    check(new TextEncoder().encode(content).length<950000)
-    for(const p of added){
-      const id=files[p]?(await api('git/blobs',{content:files[p],encoding:'base64'})).sha:historic.find(m=>m.path===p)?.sha
+    const historic=input.restore?await historical(input.restore):undefined
+    const {tree,current,uploads,content}=prepare(old,doc,files,historic)
+    for(const p of uploads){
+      const id=(await api('git/blobs',{content:files[p],encoding:'base64'})).sha
       check(sha(id),502)
       tree.push({path:'site/'+p,mode:'100644',type:'blob',sha:id})
+      current.set(p,{path:p,sha:id,size:Math.floor(files[p].replace(/=+$/,'').length*3/4)})
     }
     tree.push({path:file,mode:'100644',type:'blob',content})
     const next=await api('git/trees',{base_tree:old.tree,tree})
@@ -113,7 +143,7 @@ export function repository(token:string){
     check(await head()===revision,409,'Repository changed during upload')
     const ref=await api('git/refs/heads/main',{sha:commit.sha,force:false},'PATCH')
     check(ref.object?.sha===commit.sha&&ref.ref==='refs/heads/main',502,'Unconfirmed update. Check history.')
-    return {revision:commit.sha}
+    return {revision:commit.sha,media:[...current.values()]}
   }
   async function deployment(id:string|null){
     if(id)check(sha(id))
@@ -124,5 +154,5 @@ export function repository(token:string){
     check(sha(run.head_sha)&&Number.isSafeInteger(run.id)&&typeof run.status==='string',502)
     return {revision:run.head_sha,id:run.id,state:run.status==='completed'?(run.conclusion==='success'?'Deployed':'Deployment '+run.conclusion):'Building · '+run.status}
   }
-  return {publish,history,deployment,historical,current:async()=>snapshot(await head())}
+  return {publish,history,deployment,historical,restore,current:async()=>snapshot(await head())}
 }

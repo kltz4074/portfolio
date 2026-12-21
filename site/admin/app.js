@@ -1,6 +1,6 @@
 import {changes,validate,sections,images,usage,upload,same} from './model.js'
 import {render,previewHTML} from './render.js'
-import {drafts,percentage,endSession} from './drafts.js'
+import {drafts,percentage,endSession,confirmPublication,deploymentRevision} from './drafts.js'
 import {commitLink,runLink} from './github.js'
 import {optimize,encode} from './media.js'
 
@@ -12,6 +12,10 @@ const clone=value=>structuredClone(value)
 let session,db,server,state,doc,page='Dashboard',timer,toastTimer,saving=0,dirty=false,busy=false
 let undo=[],selected=new Set(),pending=Promise.resolve(),version=0
 const urls=new Map()
+let confirmedRevision
+const receipt=el('section','',{hidden:true})
+receipt.setAttribute('role','status')
+$('#notice').after(receipt)
 const names={Games:'games',Projects:'projects',Photography:'photos','Media Library':'media'}
 const label=k=>k.replace(/([A-Z])/g,' $1').replace(/^./,s=>s.toUpperCase())
 function el(tag,content='',props={}){
@@ -131,7 +135,7 @@ function draw(){
   if(local)return main.append(el('p','Edits stay in this browser on this device. Export from Settings for recovery.'))
   const a=el('div'),b=el('div'),c=el('div')
   main.append(el('h2','Pages deployment'),a,el('h2','Last 7 days'),b,el('h2','Recent updates'),c)
-  deployment(a,localStorage.lastCommit)
+  deployment(a,deploymentRevision(confirmedRevision,()=>localStorage.lastCommit))
   report(b,7,true)
   historyList(c,true)
 }
@@ -356,17 +360,24 @@ async function publishAll(){
       files[m.path]=await encode(state.files[m.path])
     }
     const data={doc,revision:state.revision,files,restore:state.restore}
-    if(additions.length>20||new Blob([JSON.stringify(data)]).size>14000000)throw Error('Publish up to 20 additions and 14 MB per request. Your draft is retained.')
+    if(additions.length>20||new Blob([JSON.stringify(data)]).size>14000000)throw Error('Publish up to 20 new uploads and 14 MB per request. Your draft is retained.')
     $('#saved').textContent='Publishing…'
     const result=await call('/publish',data)
-    if(!/^[a-f0-9]{40}$/.test(result.revision))throw Error('Check history before retrying')
-    localStorage.lastCommit=result.revision
-    server={doc,revision:result.revision,media:[...server.media,...additions]}
-    reset()
-    await save()
-    go('Dashboard')
-    alert('Commit confirmed · '+result.revision.slice(0,8)+'. Check deployment status on the dashboard.')
-    location.reload()
+    const warnings=await confirmPublication(result,{
+      show(revision){
+        confirmedRevision=revision
+        receipt.hidden=false
+        receipt.replaceChildren(link('Commit confirmed · '+revision,commitLink(revision)),
+          el('p','Deployment is tracked separately below. Checking local draft cleanup…'))
+        $('#saved').textContent='Commit confirmed'
+        server={doc,revision,media:result.media??[...server.media,...additions]}
+        reset()
+        go('Dashboard')
+      },
+      remember:revision=>{localStorage.lastCommit=revision},
+      persist:()=>db.save(state)
+    })
+    receipt.querySelector('p').textContent=warnings.join(' ')||'Draft cleared locally. Check the dashboard for deployment status.'
   }finally{busy=false;workspace.inert=false;count();if($('#saved').textContent==='Publishing…')$('#saved').textContent='Check history'}
 }
 async function deployment(target,id){
@@ -386,8 +397,15 @@ async function historyList(target,short=false){
       const status=el('div')
       const line=row(grow(link(c.message,commitLink(c.revision)),el('p',new Date(c.date).toLocaleString()),status))
       if(!short)line.append(button('Status',()=>deployment(status,c.revision)),button('Stage restore',async()=>{
-        const old=await call('/restore?revision='+c.revision)
-        if(confirm('Replace your draft with this revision for review?')){
+        if(state.revision!==server.revision)throw Error('Reconcile the existing draft before restoring.')
+        const base=server.revision
+        const old=await call('/restore?revision='+c.revision+'&base='+base)
+        if(old.revision!==c.revision||old.base!==server.revision||state.revision!==base||busy)
+          throw Error('Restore could not be verified. Your draft was kept.')
+        validate(old.doc)
+        const message='Replace your draft for review? Publishing would restore '+old.restored+
+          ' historical uploads and remove '+old.removed+' current uploads. Restored images may be unavailable in preview until deployment.'
+        if(confirm(message)){
           change(()=>{state.restore=c.revision;state.doc=doc=old.doc;state.files={}})
           review()
         }
@@ -545,7 +563,10 @@ async function start(){
       drafts().then(store=>{db=store;return db.load()}),
       new Promise((_,reject)=>setTimeout(()=>reject(Error('Draft storage unavailable.')),8000))
     ])
-    if(saved&&(!same(saved.base,saved.doc)||saved.revision===server.revision)){
+    if(saved&&saved.revision!==server.revision&&same(saved.doc,server.doc)){
+      reset()
+      $('#saved').textContent='Stored draft matches repository'
+    }else if(saved&&(!same(saved.base,saved.doc)||saved.revision===server.revision)){
       state=saved;doc=state.doc
     }else reset()
     for(const [title,pages] of Object.entries({Overview:['Dashboard'],Content:['Games','Projects','Photography','Pages','Media Library'],Website:['Appearance','Analytics','History','Settings']})){

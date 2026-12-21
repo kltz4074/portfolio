@@ -57,3 +57,5 @@ progress{accent-color:var(--gold);max-width:100%}details{padding-block:8px}
  #saved{order:5;flex-basis:100%;text-align:left}.row .grow{min-width:45%}.stats{grid-template-columns:1fr 1fr}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#notice + section{padding:14px 4vw;overflow-wrap:anywhere;background:var(--panel);color:var(--gold)}
