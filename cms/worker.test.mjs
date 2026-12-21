@@ -264,11 +264,28 @@ test('overlapping OAuth flows issue independent sessions with selective logout a
 })
 
 const historicRev='f'.repeat(40)
+test('staging CORS trusts only the exact HTTPS frontend, even among sibling hosts',async()=>{
+  const root=staging()
+  const stage=(await import(pathToFileURL(join(root,'worker/stage.ts')).href)).default
+  const preflight=from=>stage.fetch(new Request('https://api-staging.kltzqu.com/publish',{
+    method:'OPTIONS',headers:{Origin:from,'Access-Control-Request-Method':'POST'}
+  }),{})
+  const allowed=await preflight('https://staging.kltzqu.com')
+  assert.equal(allowed.status,204)
+  assert.equal(allowed.headers.get('Access-Control-Allow-Origin'),'https://staging.kltzqu.com')
+  assert.equal(allowed.headers.get('Access-Control-Allow-Credentials'),'true')
+  for(const from of ['https://kltzqu.com','https://api.kltzqu.com','https://other.kltzqu.com',
+    'http://staging.kltzqu.com','https://staging.kltzqu.com:8443','https://staging.kltzqu.com.example.invalid','null']){
+    const denied=await preflight(from)
+    assert.equal(denied.status,403)
+    assert.equal(denied.headers.has('Access-Control-Allow-Origin'),false)
+  }
+})
 test('separate staging artifact pins both origins, App scope, publish and restore',async t=>{
   const root=staging()
   const load=p=>import(pathToFileURL(join(root,p)).href)
   const read=p=>fs.readFileSync(join(root,p),'utf8')
-  const front='https://admin.cms-stage.invalid',api='https://api.cms-stage.invalid'
+  const front='https://staging.kltzqu.com',api='https://api-staging.kltzqu.com'
   const slug='kltz4074/portfolio-cms-staging'
   const stage=(await load('worker/stage.ts')).default
   const {Auth:StageAuth,installation:stageInstall}=await load('worker/auth.ts')
@@ -276,6 +293,8 @@ test('separate staging artifact pins both origins, App scope, publish and restor
   assert.deepEqual({...browser},{siteOrigin:front,apiOrigin:api,repositoryName:'portfolio-cms-staging'})
   assert.equal((await load('web/admin/github.js')).repositorySlug,slug)
   assert.ok(read('web/admin/index.html').includes("connect-src 'self' "+api+";"))
+  assert.ok(read('web/admin/templates.json').includes(front+'/'))
+  assert.ok(read('web/index.html').includes(front+'/'))
   assert.ok(!fs.existsSync(join(root,'.github')))
   assert.ok(!fs.existsSync(join(root,'web/local.json')))
   const config=read('worker/wrangler.toml')
@@ -312,6 +331,10 @@ test('separate staging artifact pins both origins, App scope, publish and restor
   const done=await stage.fetch(new Request(q.get('redirect_uri')+'?code=test&state='+q.get('state'),
     {headers:{Cookie:login.headers.get('Set-Cookie').split(';')[0]}}),env)
   assert.equal(done.headers.get('Location'),front+'/admin/')
+  for(const response of [login,done]){
+    assert.match(response.headers.get('Set-Cookie'),/^__Host-.*; Secure; HttpOnly; Path=\/; SameSite=Lax/)
+    assert.doesNotMatch(response.headers.get('Set-Cookie'),/Domain=/i)
+  }
   t.mock.method(crypto.subtle,'importKey',async()=>({}))
   t.mock.method(crypto.subtle,'sign',async()=>new ArrayBuffer(1))
   assert.equal(await stageInstall(env),'fixture')

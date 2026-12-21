@@ -5,10 +5,10 @@ import {build,regularFiles,smoke} from './build.mjs'
 import {plan,templateNames} from './artifact.mjs'
 import doc from './content.json' with {type:'json'}
 
-// Deliberately no environment, CLI or URL overrides. Live addresses require review.
+// Provisional pins only. No environment, CLI or URL overrides or route creation.
 const target=Object.freeze({
-  siteOrigin:'https://admin.cms-stage.invalid',
-  apiOrigin:'https://api.cms-stage.invalid',
+  siteOrigin:'https://staging.kltzqu.com',
+  apiOrigin:'https://api-staging.kltzqu.com',
   repositoryName:'portfolio-cms-staging'
 })
 const read=p=>fs.readFileSync(p,'utf8')

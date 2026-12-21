@@ -5,7 +5,7 @@ import {repositorySlug} from '../site/admin/github.js'
 export {Auth} from './auth.ts'
 
 // Independent pins catch a mixed bundle before session handling or token issuance.
-if(siteOrigin!=='https://admin.cms-stage.invalid'||apiOrigin!=='https://api.cms-stage.invalid'||
+if(siteOrigin!=='https://staging.kltzqu.com'||apiOrigin!=='https://api-staging.kltzqu.com'||
    repositorySlug!=='kltz4074/portfolio-cms-staging')throw Error('Wrong staging target')
 export default {
   async fetch(request:Request,env:Env){
