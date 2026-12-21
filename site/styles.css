@@ -337,6 +337,29 @@ html:has(dialog[open]) {overflow: hidden}
 .game-details summary {cursor: pointer; color: var(--link)}
 .game-details p {margin-top: .45rem; text-align: left; white-space: pre-line}
 
+/* Scale the profile as a group, with room for the navigation on narrow screens. */
+.identity {gap: clamp(12px, 1.4vw, 16px); max-width: 100%; overflow-wrap: anywhere}
+.identity img {
+  width: clamp(88px, 12vw, 112px);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.identity h1 {font-size: clamp(44px, 6.4vw, 60px)}
+.identity p {font-size: clamp(16px, 2vw, 18px)}
+header nav {
+  font-size: clamp(15px, 4vw, 18px);
+  column-gap: clamp(12px, 5vw - 4px, 32px);
+  max-width: 100%;
+}
+header nav a {padding-block: 8px; overflow-wrap: anywhere}
+@media (max-height: 540px) {
+  .identity img {width: 80px}
+  .identity h1 {font-size: 42px}
+  .identity {gap: 10px}
+  header {gap: 6px; padding-bottom: 8px}
+}
+
 /* Keep the wallpaper still between scene changes. Avoid a full-screen SVG
    noise filter over every scrolling frame. */
 body::before {content: none}
