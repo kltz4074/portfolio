@@ -1,6 +1,6 @@
 # Portfolio CMS review and setup
 
-**Release on hold.** All work so far is local. No account setup, network validation of providers, credentials, permissions, pushes or deployments are part of the local review. The external steps below are a checklist for a later authorized release. Do not perform them as part of local testing.
+The CMS targets the production repository and Worker. The setup checklist below records prerequisites for a new installation. Check the live deployment status before repeating any release steps.
 
 ## Local review
 
@@ -59,13 +59,13 @@ GitHub Pages serves the public site and /admin/. The API uses a TypeScript Worke
 
 Only cms/content.json and generated site/uploads/<uuid>.webp paths can be written by the API. The Worker reads the exact revision's templates and regular file inventory, applies the proposed asset changes in memory and runs the same cms/artifact.mjs preflight as the builder before creating blobs. It creates one tree and one commit, rechecks main and requests a non-forced update. Failed attempts may leave unreachable Git objects. No workflow editing is permitted. Coordinate Worker releases with schema, validation and template changes. An older deployed Worker cannot predict a newer build implementation. Shared checks cannot guarantee provider availability, runner health, quotas or unrelated CI success.
 
-The Pages workflow includes Worker-only changes. It pins Node, requires a runner-provided tsc, runs offline tests, and validates production output before artifact upload. The deployment job requires the build job. A missing compiler fails closed. Confirm the intended runner has a compatible compiler before release. No installation step for TypeScript is configured. This workflow does not deploy the Worker. GitHub branch rules, job results and provider configuration have not been checked live.
+The Pages workflow includes Worker-only changes and gates deployment on typechecking, offline tests and production artifact validation. Worker deployment remains separate.
 
 Draft frames use sandbox="allow-scripts" with an opaque origin, a fixed loader, escaped JSON, no direct API connections, no form submissions and no top navigation, popups or same-origin editor privileges. Preview links are intercepted. Staged images are represented as data URLs in the frame. This costs additional browser memory for large drafts. The public shell uses a meta CSP. Hosting-level response headers and clickjacking protections require separate review.
 
-### Proposed reproducible CI toolchain, pending approval
+### CI compiler
 
-The current workflow still depends on a runner-provided compiler. For a follow-up, keep Node 24.22.3 and use TypeScript 6.0.3, the exact versions tested locally. Isolate TypeScript in a tooling-only npm project with an exact devDependency and a reviewed npm lockfile including registry integrity hashes. Pin the package manager version and CI container image by digest, include the tooling manifest and lockfile in workflow path filters, and use a reviewed immutable checkout action revision. In a clean authorized build, run npm ci --ignore-scripts --no-audit --no-fund in the tooling directory and invoke its node_modules/typescript/bin/tsc explicitly from the project root with -p worker/tsconfig.json. Check node --version and the local compiler version before testing. Require a fresh-runner verification of type checks, tests and the Pages artifact before enabling release. No compiler download, installation, lockfile generation or CI execution was performed for this proposal.
+The GitHub Actions runner uses Node 24.22.3 and installs only TypeScript 6.0.3 from the official npm registry using the integrity-locked worker/tooling project. It runs `npm ci --ignore-scripts --no-audit --no-fund` in that directory, then `node worker/tooling/node_modules/typescript/bin/tsc -p worker/tsconfig.json` from the repository root. No global compiler or legacy frontend dependencies are required in CI. The runner image and npm version can still change.
 
 ## Isolated staging rehearsal (offline package only)
 
@@ -80,7 +80,7 @@ The existing Cloudflare account can host both staging services. This shares acco
 3. Plan a restricted static host `kltzqu-cms-staging-web` at `https://staging.kltzqu.com` for **web/ only**. Restrict access to testers, including assets. Robots exclusions provide no access control. Use the generated `worker/wrangler.toml` and matching sibling imports for Worker `kltzqu-cms-staging`, entry `stage.ts`, binding `AUTH`, separate SQLite class namespace `Auth`, migration `v1`. No shared storage, analytics secrets or beacon. Routes, workers.dev and preview URLs remain disabled. Review a staging-only dry run before provisioning. Binding the exact API hostname requires separate approval. Verify TLS and that tester restrictions allow OAuth navigation and credentialed API preflights without wildcard CORS.
 4. After approval verify the callback and owner login, unauthorized user rejection, CSRF, session expiry and logout. Publish a harmless text edit, verify the single new staging commit, test a stale revision, then stage the original from History and publish its restoration as another commit. Check Git history and reload the editor after each step. The static snapshot does not auto-refresh. Workflow status may be unavailable because there is no deployment workflow. This rehearsal does not verify production Pages or analytics.
 
-For repeatable compilation use Node 24.22.3 and the official npm registry package `typescript@6.0.3` from `https://registry.npmjs.org/`. After separate installation approval only, use a clean tooling-only directory and a pinned npm version (proposed 11.6.2). Run `npm install --save-dev --save-exact --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/ typescript@6.0.3` once, review and retain the manifest and integrity lockfile, then use the clean-install procedure above. Verify `node <tooling>/node_modules/typescript/bin/tsc --version` prints `Version 6.0.3`. The proposed npm setup is untested and no toolchain lockfile is supplied.
+For offline checks, continue using the existing local TypeScript 6.0.3 compiler. The Actions installation is isolated from local builds.
 
 ## Future setup, only after explicit approval
 

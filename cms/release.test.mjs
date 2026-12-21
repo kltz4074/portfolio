@@ -104,7 +104,12 @@ test('clean release, removed media and disabled gallery, all routes and exact ma
 test('Pages upload and deploy are gated on pinned Node, typecheck, tests and smoke checks',()=>{
   const yaml=read('.github/workflows/pages.yml')
   assert.equal(yaml.split('      - worker/**').length,3)
-  const steps=['node-version: \'24.22.3\'','tsc -p worker/tsconfig.json','node --test scripts/*.test.mjs cms/*.test.mjs',
+  const compiler=JSON.parse(read('worker/tooling/package-lock.json')).packages['node_modules/typescript']
+  assert.equal(compiler.version,'6.0.3')
+  assert.equal(compiler.resolved,'https://registry.npmjs.org/typescript/-/typescript-6.0.3.tgz')
+  assert.match(compiler.integrity,/^sha512-/)
+  const steps=['node-version: \'24.22.3\'','working-directory: worker/tooling','npm ci --ignore-scripts --no-audit --no-fund',
+    'node worker/tooling/node_modules/typescript/bin/tsc -p worker/tsconfig.json','node --test scripts/*.test.mjs cms/*.test.mjs',
     'node cms/build.mjs --production','actions/upload-pages-artifact','needs: build','actions/deploy-pages']
   let prev=-1
   for(const step of steps){

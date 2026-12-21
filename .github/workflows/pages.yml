@@ -38,8 +38,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24.22.3'
-      - name: Check Worker types with the runner compiler
-        run: tsc -p worker/tsconfig.json
+      - name: Install the locked TypeScript compiler
+        working-directory: worker/tooling
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check Worker types
+        run: node worker/tooling/node_modules/typescript/bin/tsc -p worker/tsconfig.json
       - name: Run CMS, Worker integration and existing tests offline
         run: node --test scripts/*.test.mjs cms/*.test.mjs
       - name: Validate production artifact and routes

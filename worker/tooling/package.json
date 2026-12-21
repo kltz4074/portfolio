@@ -1,0 +1,7 @@
+{
+  "name": "portfolio-worker-tooling",
+  "private": true,
+  "devDependencies": {
+    "typescript": "6.0.3"
+  }
+}
