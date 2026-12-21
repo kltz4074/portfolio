@@ -68,14 +68,24 @@ export function build(production,content=doc,root='site',output=production?'page
   catch(e){if(previous)fs.renameSync(previous,output);throw e}
   return {manifest,files,output}
 }
-async function serve({manifest,files,output}){
+// Each process needs matching templates, module inventory and local content.
+// Tests and one-off builds replace dist/ while an editor may still be open.
+export function previewBuild(parent='.',content=doc){
+  const work=path.join(parent,'.cms-build')
+  fs.mkdirSync(work,{recursive:true})
+  if(!fs.lstatSync(work).isDirectory())throw Error('Invalid preview workspace')
+  const output=path.join(fs.mkdtempSync(path.join(work,'preview-')),'site')
+  const artifact=build(false,content,'site',output)
+  const media=[...artifact.files].filter(p=>legacy.test(p)||upload.test(p)).map(p=>({path:p,size:fs.statSync(path.join(output,p)).size}))
+  return {...artifact,local:JSON.stringify({doc:content,media,revision:'local'})}
+}
+async function serve({manifest,output,local}){
   const {createServer}=await import('node:http')
-  const media=[...files].filter(p=>legacy.test(p)||upload.test(p)).map(path=>({path,size:fs.statSync('site/'+path).size}))
   createServer((req,res)=>{
     res.setHeader('Cache-Control','no-store')
     if(req.headers.host!=='127.0.0.1:4260'||req.method!=='GET'||!req.url.startsWith('/')||req.url.startsWith('//'))return res.writeHead(403).end()
     const pathname=req.url.split('?')[0]
-    if(pathname==='/local.json')return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({doc,media,revision:'local'}))
+    if(pathname==='/local.json')return res.writeHead(200,{'Content-Type':'application/json'}).end(local)
     const r=response(output,manifest,pathname)
     res.writeHead(r.status,r.headers)
     if(!r.file)return res.end()
@@ -85,6 +95,6 @@ async function serve({manifest,files,output}){
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   const serving=process.argv.includes('--serve')
   if(process.argv.includes('--preview'))build(true)
-  const artifact=build(!serving&&process.argv.includes('--production'))
-  if(serving)await serve(artifact)
+  if(serving)await serve(previewBuild())
+  else build(process.argv.includes('--production'))
 }

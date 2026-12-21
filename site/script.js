@@ -204,7 +204,8 @@ function createProjectEntry(project) {
     heading.append(extra);
   }
   const status = project.links?.length ? (statusLabels[project.status] || project.status) : "No public page";
-  body.append(heading, createElement("p", project.description));
+  body.append(heading);
+  if (project.category !== "games") body.append(createElement("p", project.description));
   appendGameDetails(body, project, true);
   const meta = createElement("small", project.tools);
   meta.append(createElement("span", status));

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
-import {build,regularFiles,response,smoke} from './build.mjs'
+import {build,previewBuild,regularFiles,response,smoke} from './build.mjs'
 import {plan,templateNames} from './artifact.mjs'
 import {endSession} from '../site/admin/drafts.js'
 import {previewHTML,render} from '../site/admin/render.js'
@@ -140,4 +140,25 @@ test('confirmed publication survives blocked localStorage, aborted or stalled In
   const effect=()=>{changed=true}
   await assert.rejects(confirmPublication({revision:'bad'},{show:effect,remember:effect,persist:effect}),/unconfirmed/)
   assert.equal(changed,false)
+})
+
+test('running dev snapshot keeps its own modules, templates and labels through rebuilds',t=>{
+  const parent=temp(t),dist=path.join(parent,'dist')
+  const server=previewBuild(parent,fixture)
+  const served=p=>read(response(server.output,server.manifest,p).file)
+  const changed=structuredClone(fixture)
+  changed.home.navGames='Different build'
+  build(true,changed,'site',path.join(parent,'pages-dist'))
+  build(false,changed,'site',dist)
+  fs.writeFileSync(path.join(dist,'admin/templates.json'),'{}')
+  fs.writeFileSync(path.join(dist,'admin/github.js'),'stale')
+  assert.equal(served('/admin/github.js'),read('site/admin/github.js'))
+  assert.equal(served('/game-details.js'),read('site/game-details.js'))
+  const {doc}=JSON.parse(server.local)
+  const preview=render(doc,JSON.parse(served('/admin/templates.json')))
+  const html=previewHTML(preview,'home','http://127.0.0.1:4260')
+  for(const label of ['Games','Projects','About','Contact','Play on itch.io','GitHub','Email'])
+    assert.ok(html.includes(label))
+  assert.doesNotMatch(html,/undefined|Different build|cloudflareinsights/)
+  assert.equal(served('/index.html'),preview.home)
 })

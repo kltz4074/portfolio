@@ -10,8 +10,6 @@ function appendGameDetails(container, game, alreadyListed = false) {
     return node;
   }
   add("summary", "Game details");
-  if (!alreadyListed && game.description) add("p", game.description);
-  if (game.fullDescription) add("p", game.fullDescription);
   const fields = {
     releaseDate: "Release date", genres: "Genres", tags: "Tags", roles: "Contributions",
     team: "Team", jam: "Game jam", rankings: "Rankings", achievements: "Achievements"

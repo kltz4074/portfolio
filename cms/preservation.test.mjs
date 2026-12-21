@@ -156,7 +156,8 @@ test('game covers and links, wraparound arrows, keyboard, project anchors and vi
 })
 test('featured and catalog games expose optional information without redirecting the cover',()=>{
   const d=structuredClone(fixture),game=d.games[0]
-  const fields=['fullDescription','genres','tags','roles','team','jam','rankings','achievements']
+  game.fullDescription='Retained long copy'
+  const fields=['genres','tags','roles','team','jam','rankings','achievements']
   for(const key of fields)game[key]='<'+key+'>'
   game.releaseDate='2026-12-01'
   game.links.push({label:'More',url:'https://example.org/'})
@@ -171,8 +172,11 @@ test('featured and catalog games expose optional information without redirecting
     for(const key of [...fields,'releaseDate'])assert.ok(text.includes(game[key]),key)
     const links=featured?info.children.flatMap(n=>n.children):root.children[0].children
     assert.deepEqual(links.map(n=>n.href),[...game.links.map(l=>l.url),game.trailer])
+    const visible=node=>[node.textContent,...node.children.map(visible)].join(' ')
+    assert.ok(!visible(card).includes(game.description))
+    assert.ok(!visible(card).includes(game.fullDescription))
+    assert.ok(visible(lookup('#list')).includes(d.projects[0].description))
     if(featured){
-      assert.ok(text.includes(game.description))
       assert.equal(card.children[0].href,game.links[0].url)
     }
   }

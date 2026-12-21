@@ -41,7 +41,8 @@ function renderGames() {
     title.className = "cover-title";
     cover.append(image, title);
 
-    card.append(cover, createElement("p", project.description));
+    card.append(cover);
+    if (project.category !== "games") card.append(createElement("p", project.description));
     for (const { label, url } of project.links ?? []) {
       const link = createElement("a", label);
       link.href = url;
@@ -163,7 +164,8 @@ function createProjectEntry(project) {
 
   const category = categoryLabels[project.category] || project.category;
   const status = statusLabels[project.status] || project.status;
-  body.append(createElement("p", project.description), createElement("small", `${category} / ${status}`));
+  if (project.category !== "games") body.append(createElement("p", project.description));
+  body.append(createElement("small", `${category} / ${status}`));
 
   const links = createElement("div");
   links.className = "links";
