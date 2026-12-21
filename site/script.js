@@ -1,4 +1,5 @@
-const mediaPath = "retro/media/";
+// Support both the original standalone data file and generated CMS paths.
+const mediaPath = projects.some(p => p.screenshots?.some(s => !s.includes("/"))) ? "retro/media/" : "";
 const isFeatured = project => Boolean(project.featured && project.screenshots?.length);
 const unreleased = project => project.category === "games" && project.status !== "released";
 const gallery = projects.filter(isFeatured);
@@ -90,7 +91,7 @@ function renderGames() {
     const art = createElement("div");
     art.className = "art";
     const screenshot = mediaPath + project.screenshots[0];
-    const file = project.cover ? "assets/" + project.cover : screenshot;
+    const file = project.cover ? (mediaPath ? "assets/" : "") + project.cover : screenshot;
     art.append(thumbnail(file, project.cover ? screenshot : null));
     const title = createElement("h3", project.title);
     if (project.links?.length) cover.title = project.links[0].label;
@@ -186,15 +187,10 @@ function createProjectEntry(project) {
     const preview = createElement("button");
     preview.className = project.video ? "thumb video" : "thumb";
     preview.setAttribute("aria-label", (project.video ? "Play demo of " : "View screenshots of ") + project.title);
-    preview.append(thumbnail(mediaPath + poster));
+    preview.append(thumbnail(project.cover || mediaPath + poster));
     preview.classList.toggle("unreleased", unreleased(project));
     preview.onclick = () => openViewer(project);
     row.append(preview);
-  } else if (project.icon) {
-    const icon = createElement("div");
-    icon.className = "icon";
-    icon.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="${project.icon}"/></svg>`;
-    row.append(icon);
   }
   const body = createElement("div");
   const heading = createElement("h3");
@@ -206,7 +202,7 @@ function createProjectEntry(project) {
     extra.href = url;
     heading.append(extra);
   }
-  const status = project.links?.length ? statusLabels[project.status] : "No public page";
+  const status = project.links?.length ? (statusLabels[project.status] || project.status) : "No public page";
   body.append(heading, createElement("p", project.description));
   const meta = createElement("small", project.tools);
   meta.append(createElement("span", status));

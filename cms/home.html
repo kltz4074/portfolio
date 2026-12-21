@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="{{settings.language}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{settings.title}}</title>
+  <meta name="theme-color" content="#090909">
+  <meta name="description" content="{{settings.description}}">
+  <meta property="og:title" content="{{settings.title}}">
+  <meta property="og:type" content="website">
+  <meta property="og:description" content="{{settings.ogDescription}}">
+  <meta property="og:image" content="https://kltzqu.com/{{settings.ogImage}}">
+  <meta property="og:image:alt" content="{{settings.ogAlt}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="{{background}}" as="image">
+  <link rel="icon" href="{{appearance.avatar}}">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="retro/projects.js"></script>
+  <script defer src="script.js"></script>
+</head>
+<body id="top">
+  <div class="scenes" aria-hidden="true"></div>
+  <div class="page">
+    <header>
+      <div class="identity">
+        <img src="{{appearance.avatar}}" width="84" height="84" alt="">
+        <div>
+          <h1>{{home.name}}</h1>
+          <p>{{home.role}}</p>
+        </div>
+      </div>
+      <nav aria-label="Main">
+        <a href="#work">Games</a>
+        <a href="#archive">Projects</a>
+        <a href="#about">About</a>
+        <a href="#contact">Contact</a>
+      {{photoLink}}</nav>
+    </header>
+
+    <main>
+      <section class="intro" aria-label="Introduction">
+        <div>
+          <p><strong>{{home.greeting}}</strong> {{home.intro}}</p>
+          <p>{{home.interests}} <a href="#archive">{{home.projectsLink}}</a> {{home.below}}</p>
+          <div class="socials">
+            <a class="itch" href="{{settings.itch}}"><img src="assets/itchdotio.svg" alt="">Play on itch.io</a>
+            <a href="{{settings.github}}"><img src="assets/github.svg" alt="">GitHub</a>
+            <a href="mailto:{{settings.email}}" title="{{settings.email}}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg>
+              Email
+            </a>
+          </div>
+        </div>
+        <ul class="stats" aria-label="Achievements">
+          <li><strong>{{home.downloads}}</strong> {{home.downloadsLabel}}</li>
+          <li><strong>{{home.years}}</strong> {{home.yearsLabel}}</li>
+        </ul>
+      </section>
+
+      <section id="work">
+        <div class="section-head">
+          <h2>{{home.games}}</h2>
+        </div>
+        <div id="games"></div>
+      </section>
+
+      <section id="archive">
+        <div class="section-head">
+          <h2>{{home.projects}}</h2>
+        </div>
+        <div id="list"></div>
+      </section>
+
+      <section id="about">
+        <h2>{{home.about}}</h2>
+        <p>{{home.origin}}</p>
+        <p>{{home.experience}}</p>
+        <p>{{home.inspiration}}</p>
+        <p>{{home.hobbies}}</p>
+        <p>{{home.progress}}</p>
+        <p>{{home.future}} <strong>{{home.closing}}</strong></p>
+      </section>
+
+      <section id="contact">
+        <h2>{{home.contactHeading}}</h2>
+        <p>{{home.contact}} <a href="mailto:{{settings.email}}">{{settings.email}}</a>.</p>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="screenshot-viewer" aria-labelledby="viewer-title">
+    <div class="viewer-head">
+      <span id="viewer-title"></span>
+      <button id="close" aria-label="Close" autofocus>×</button>
+    </div>
+    <div id="screen"></div>
+    <div class="switch">
+      <button id="back" aria-label="Previous image">←</button>
+      <span class="image-counter" aria-live="polite"></span>
+      <button id="forward" aria-label="Next image">→</button>
+    </div>
+  </dialog>
+</body>
+</html>

@@ -1,2 +1,11 @@
 node_modules/
 .npm-cache/
+
+.env*
+.dev.vars*
+.wrangler/
+*.pem
+*.key
+/dist/
+/pages-dist/
+/.cms-build/

@@ -1,0 +1,10 @@
+@font-face{font-family:Inter;src:url(../assets/inter.woff2)}
+body{background:#0c0b0a;color:#eee9e2;margin:5vw;font:15px Inter,sans-serif}
+a,button{color:#e3b47a}h1{font-weight:500;margin:2em 0 1em}
+main{columns:340px 3;column-gap:2vw}figure{margin:0 0 2rem;break-inside:avoid}
+figure img{width:100%;min-height:100px;cursor:zoom-in;background:#211e1c}
+figcaption,footer{font-size:13px;color:#bbb6ae;margin-top:10px}
+dialog{background:#090909;color:white;border:none;width:100vw;height:100dvh;max-width:none;max-height:none;padding:0}
+dialog img{width:100%;height:calc(100dvh - 120px);object-fit:contain}
+button{border:none;background:none;font-size:24px;padding:10px 20px;cursor:pointer}
+dialog>button{display:block;margin-left:auto}footer{display:flex;align-items:center;justify-content:center;gap:1rem}

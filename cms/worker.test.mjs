@@ -1,0 +1,172 @@
+import os from 'node:os'
+import {join,dirname} from 'node:path'
+import {build} from './build.mjs'
+import {staticFiles,templateNames} from './artifact.mjs'
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import original from './baseline.fixture.json' with {type:'json'}
+import {legacy} from '../site/admin/model.js'
+import worker,{Auth} from '../worker/index.ts'
+import {repository,webp} from '../worker/repository.ts'
+import {analytics} from '../worker/analytics.ts'
+import {origin,callback} from '../worker/auth.ts'
+
+function setup(t){
+  // Fixed, nonfunctional fixture values. No provider traffic or local credentials.
+  t.mock.method(crypto,'getRandomValues',a=>a.fill(7))
+  const db=new Map()
+  const env={OWNER_ID:'42',CLIENT_ID:'fixture',CLIENT_SECRET:'fixture'}
+  const auth=new Auth({storage:{get:k=>db.get(k),put:(k,v)=>db.set(k,v),delete:k=>db.delete(k),setAlarm:()=>{}}},env)
+  env.AUTH={get:()=>auth,idFromName:()=>0}
+  const api=(path,cookie='',headers={},method='GET')=>worker.fetch(new Request('https://api.kltzqu.com'+path,{headers:{Origin:origin,Cookie:cookie,...headers},method}),env)
+  return {db,api}
+}
+test('private routes, CORS, state, single-use callback, numeric owner, CSRF, expiry and logout',async t=>{
+  let id=777
+  const {api,db}=setup(t)
+  const fetch=t.mock.method(globalThis,'fetch',async url=>{
+    if(url==='https://github.com/login/oauth/access_token')return Response.json({access_token:'test-only'})
+    assert.equal(url,'https://api.github.com/user')
+    return Response.json({id})
+  })
+  for(const p of ['/content','/history','/restore','/deployment','/analytics','/storage','/session'])assert.equal((await api(p)).status,401)
+  assert.equal((await api('/publish','',{},'POST')).status,401)
+  assert.equal((await api('/session','',{Origin:'https://other.invalid'})).status,403)
+  async function login(invalid=false){
+    const r=await api('/auth/login')
+    const q=new URL(r.headers.get('Location')).searchParams
+    assert.equal(q.get('redirect_uri'),callback)
+    assert.equal(q.get('code_challenge_method'),'S256')
+    const path='/auth/callback?code=test&state='+(invalid?'wrong':q.get('state'))
+    const cookie=r.headers.get('Set-Cookie').split(';')[0]
+    const response=await api(path,cookie)
+    assert.equal((await api(path,cookie)).status,403)
+    return response
+  }
+  assert.equal((await login(true)).status,403)
+  assert.equal(fetch.mock.callCount(),0)
+  assert.equal((await login()).status,403)
+  id=42
+  const owner=await login()
+  assert.equal(owner.status,302)
+  const header=owner.headers.get('Set-Cookie')
+  assert.match(header,/Secure; HttpOnly; Path=\/; SameSite=Lax/)
+  const cookie=header.split(';')[0]
+  const session=await (await api('/session',cookie)).json()
+  assert.deepEqual(Object.keys(session).sort(),['csrf','expires'])
+  assert.equal((await api('/publish',cookie,{'X-CSRF':'wrong'},'POST')).status,403)
+  assert.equal((await api('/logout',cookie,{'X-CSRF':session.csrf},'POST')).status,200)
+  assert.equal((await api('/session',cookie)).status,401)
+  await login()
+  for(const [k,v] of db)if(k.startsWith('session:'))v.exp=1
+  assert.equal((await api('/session',cookie)).status,401)
+})
+test('auth bucket limits repeated requests',async t=>{
+  const {api}=setup(t)
+  for(let i=0;i<24;i++)assert.equal((await api('/auth/login')).status,302)
+  assert.equal((await api('/auth/login')).status,429)
+})
+const rev='a'.repeat(40),tree='b'.repeat(40),blob='c'.repeat(40),next='d'.repeat(40),commit='e'.repeat(40)
+const path='uploads/12345678-abcd-1234-abcd-123456789012.webp'
+const bytes=fs.readFileSync('site/retro/media/fries-01.webp').toString('base64')
+function mockRepo(t,mode){
+  const calls=[]
+  let head=rev,reads=0
+  const entries=['cms/content.json',...staticFiles.filter(p=>mode!=='missing'||p!=='script.js').map(p=>'site/'+p),...fs.readdirSync('site',{recursive:true}).map(p=>p.replaceAll('\\','/')).filter(p=>legacy.test(p)).map(p=>'site/'+p)]
+  const templates=Object.fromEntries(templateNames.map((name,i)=>[String(i+1).repeat(40),'cms/'+name+'.html']))
+  t.mock.method(globalThis,'fetch',async (url,options)=>{
+    const p=url.split('github.io/')[1],body=options.body&&JSON.parse(options.body)
+    calls.push({p,body})
+    if(p==='git/ref/heads/main')return Response.json({object:{sha:mode==='race'&&reads++?next:head,type:'commit'}})
+    if(p==='git/commits/'+rev)return Response.json({sha:rev,tree:{sha:tree}})
+    if(p.startsWith('git/trees/'))return Response.json({sha:tree,truncated:mode==='truncated',tree:[...entries.map(path=>({path,mode:'100644',type:'blob',size:123,sha:blob})),...Object.entries(templates).map(([sha,path])=>({sha,path,type:'blob',mode:'100644',size:100}))]})
+    if(p.startsWith('git/blobs/')&&templates[p.slice(10)])return Response.json({sha:p.slice(10),encoding:'base64',content:fs.readFileSync(templates[p.slice(10)]).toString('base64')})
+    if(p==='git/blobs/'+blob)return Response.json({sha:blob,encoding:'base64',content:Buffer.from(JSON.stringify(original)).toString('base64')})
+    if(p==='git/blobs')return mode==='fail'?new Response('',{status:502}):Response.json({sha:blob})
+    if(p==='git/trees')return Response.json({sha:next})
+    if(p==='git/commits')return Response.json({sha:commit,tree:{sha:next},parents:[{sha:rev}]})
+    if(p==='git/refs/heads/main'){
+      assert.equal(options.method,'PATCH')
+      assert.deepEqual(body,{force:false,sha:commit})
+      head=commit
+      return Response.json({ref:'refs/heads/main',object:{sha:commit}})
+    }
+    if(p.startsWith('commits?'))return Response.json([{sha:rev,commit:{message:'Original',committer:{date:'2026-01-01'}}}])
+    if(p.startsWith('actions/'))return Response.json({workflow_runs:[{event:'push',id:1,head_sha:commit,status:'completed',conclusion:'failure'}]})
+    throw Error('Unexpected path')
+  })
+  const doc=structuredClone(original)
+  doc.home.intro='Edited'
+  doc.projects.reverse()
+  doc.media.push({path,alt:''})
+  doc.appearance.avatar=path
+  doc.photos.push({id:'one',city:'Test',date:'2026-01-01',image:path,visible:false})
+  return {repo:repository('fixture'),calls,input:{revision:rev,doc,files:{[path]:bytes}}}
+}
+test('one validated batch and commit, duplicate rejected, deployment failure remains separate',async t=>{
+  const {repo,input,calls}=mockRepo(t)
+  assert.deepEqual(await repo.publish(input),{revision:commit})
+  await assert.rejects(repo.publish(input),{status:409})
+  assert.equal(calls.filter(c=>c.p==='git/commits').length,1)
+  assert.equal(calls.filter(c=>c.p==='git/refs/heads/main').length,1)
+  assert.deepEqual(calls.find(c=>c.p==='git/trees').body.tree.map(e=>e.path),['site/'+path,'cms/content.json'])
+  assert.equal((await repo.deployment(commit)).state,'Deployment failure')
+  assert.equal((await repo.deployment(rev)).state,'Awaiting workflow')
+})
+for(const mode of ['race','fail','truncated','unsafe','missing','beacon','asset'])test(mode+' cannot update branch',async t=>{
+  const {repo,input,calls}=mockRepo(t,mode)
+  if(mode==='unsafe')input.files['.github/workflows/pages.yml']=bytes
+  if(mode==='beacon')input.doc.home.intro='data-cf-beacon'
+  if(mode==='asset')input.doc.games[0].scene='assets/missing.jpg'
+  const saved=structuredClone(input)
+  await assert.rejects(repo.publish(input))
+  if(['asset','missing','beacon'].includes(mode))assert.ok(!calls.some(c=>c.body))
+  assert.deepEqual(input,saved)
+  assert.ok(!calls.some(c=>c.p==='git/refs/heads/main'))
+})
+test('history restore reads only content snapshots without writing',async t=>{
+  const {repo,calls}=mockRepo(t)
+  assert.deepEqual((await repo.historical(rev)).doc,original)
+  await assert.rejects(repo.historical(next))
+  assert.ok(calls.every(c=>!c.body))
+})
+test('WebP rejects foreign formats and appended metadata',()=>{
+  webp(bytes)
+  assert.throws(()=>webp(btoa('not a WebP')))
+  assert.throws(()=>webp(btoa(atob(bytes)+'EXIF')))
+})
+test('analytics disabled, empty, date range and failure states',async t=>{
+  const q=new URLSearchParams({start:new Date(Date.now()-86400000).toISOString(),end:new Date().toISOString()})
+  assert.deepEqual(await analytics({},q),{available:false})
+  const env={ANALYTICS_TOKEN:'fixture',ACCOUNT_TAG:'fixture',SITE_TAG:'fixture'}
+  const fetch=t.mock.method(globalThis,'fetch',async()=>Response.json({data:{viewer:{accounts:[{rows:[]}]}}}))
+  assert.equal((await analytics(env,q)).total.views,0)
+  fetch.mock.mockImplementation(async()=>{throw Error('offline')})
+  await assert.rejects(analytics(env,q))
+  await assert.rejects(analytics(env,new URLSearchParams()),{status:400})
+})
+test('the exact proposed Git tree produces a valid release including staged media',async t=>{
+  const {repo,input,calls}=mockRepo(t)
+  input.doc.photography=true
+  input.doc.photos[0].visible=true
+  await repo.publish(input)
+  const parent=fs.realpathSync(os.tmpdir()),dir=fs.mkdtempSync(join(parent,'portfolio-proposal-'))
+  t.after(()=>{
+    if(dirname(fs.realpathSync(dir))===parent&&dir.startsWith(join(parent,'portfolio-proposal-')))
+      fs.rmSync(dir,{recursive:true})
+  })
+  fs.cpSync('site',join(dir,'site'),{recursive:true})
+  const proposed=calls.find(c=>c.p==='git/trees').body.tree
+  for(const file of proposed){
+    const dest=join(dir,file.path)
+    fs.mkdirSync(dirname(dest),{recursive:true})
+    fs.writeFileSync(dest,file.content??Buffer.from(calls.find(c=>c.p==='git/blobs').body.content,'base64'))
+  }
+  const doc=JSON.parse(fs.readFileSync(join(dir,'cms/content.json'),'utf8'))
+  const output=join(dir,'out')
+  const {manifest}=build(true,doc,join(dir,'site'),output)
+  assert.ok(manifest.has(path))
+  assert.ok(fs.readFileSync(join(output,'photography/index.html'),'utf8').includes(path))
+  assert.equal(fs.readFileSync(join(output,path)).toString('base64'),bytes)
+})

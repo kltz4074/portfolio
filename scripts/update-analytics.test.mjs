@@ -1,3 +1,4 @@
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
@@ -31,7 +32,7 @@ for (const scenario of ["success", "502", "network", "invalid", "recovery", "404
           return Response.json({ value: scenario === "invalid" ? "broken" : 42 });
         };
       `);
-      const result = spawnSync(process.execPath, ["--import", mock, script.pathname], { cwd: root, encoding: "utf8", timeout: 15000 });
+      const result = spawnSync(process.execPath, ["--import", pathToFileURL(mock).href, fileURLToPath(script)], { cwd: root, encoding: "utf8", timeout: 15000 });
       assert.equal(result.status, 0, result.stderr);
       const content = await fs.readFile(output, "utf8");
       if (["502", "network", "invalid", "partial"].includes(scenario)) {

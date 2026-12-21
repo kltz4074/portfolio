@@ -4,7 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite"
+    "build": "node cms/build.mjs",
+    "test": "node --test scripts/*.test.mjs cms/*.test.mjs",
+    "dev": "node cms/build.mjs --serve",
+    "preview": "node cms/build.mjs --preview --serve",
+    "build:production": "node cms/build.mjs --production",
+    "typecheck": "tsc -p worker/tsconfig.json",
+    "legacy:dev": "vite"
   },
   "devDependencies": {
     "vite": "8.0.13"
