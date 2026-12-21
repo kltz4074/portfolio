@@ -1,5 +1,7 @@
 import os from 'node:os'
 import {join,dirname} from 'node:path'
+import {pathToFileURL} from 'node:url'
+import {staging} from './staging.mjs'
 import {build} from './build.mjs'
 import {staticFiles,templateNames} from './artifact.mjs'
 import {test} from 'node:test'
@@ -107,14 +109,14 @@ test('auth bucket limits repeated requests',async t=>{
 const rev='a'.repeat(40),tree='b'.repeat(40),blob='c'.repeat(40),next='d'.repeat(40),commit='e'.repeat(40)
 const path='uploads/12345678-abcd-1234-abcd-123456789012.webp'
 const bytes=fs.readFileSync('site/retro/media/fries-01.webp').toString('base64')
-function mockRepo(t,mode,archive){
+function mockRepo(t,mode,archive,makeRepo=repository,base=expectedRepo){
   const calls=[]
   let head=rev,reads=0
   const entries=['cms/content.json',...staticFiles.filter(p=>mode!=='missing'||p!=='script.js').map(p=>'site/'+p),...fs.readdirSync('site',{recursive:true}).map(p=>p.replaceAll('\\','/')).filter(p=>legacy.test(p)).map(p=>'site/'+p)]
   const templates=Object.fromEntries(templateNames.map((name,i)=>[String(i+1).repeat(40),'cms/'+name+'.html']))
   t.mock.method(globalThis,'fetch',async (url,options)=>{
-    assert.ok(url.startsWith(expectedRepo),'Unexpected GitHub repository')
-    const p=url.slice(expectedRepo.length),body=options.body&&JSON.parse(options.body)
+    assert.ok(url.startsWith(base),'Unexpected GitHub repository')
+    const p=url.slice(base.length),body=options.body&&JSON.parse(options.body)
     calls.push({p,body})
     if(p==='git/ref/heads/main')return Response.json({object:{sha:mode==='race'&&reads++?next:head,type:'commit'}})
     if(archive){
@@ -149,7 +151,7 @@ function mockRepo(t,mode,archive){
   doc.media.push({path,alt:''})
   doc.appearance.avatar=path
   doc.photos.push({id:'one',city:'Test',date:'2026-01-01',image:path,visible:false})
-  return {repo:repository('fixture'),calls,input:{revision:rev,doc,files:{[path]:bytes}}}
+  return {repo:makeRepo('fixture'),calls,input:{revision:rev,doc,files:{[path]:bytes}}}
 }
 test('Worker revision, history and deployment lookups match the main Pages workflow',async t=>{
   const {repo,calls}=mockRepo(t)
@@ -262,6 +264,73 @@ test('overlapping OAuth flows issue independent sessions with selective logout a
 })
 
 const historicRev='f'.repeat(40)
+test('separate staging artifact pins both origins, App scope, publish and restore',async t=>{
+  const root=staging()
+  const load=p=>import(pathToFileURL(join(root,p)).href)
+  const read=p=>fs.readFileSync(join(root,p),'utf8')
+  const front='https://admin.cms-stage.invalid',api='https://api.cms-stage.invalid'
+  const slug='kltz4074/portfolio-cms-staging'
+  const stage=(await load('worker/stage.ts')).default
+  const {Auth:StageAuth,installation:stageInstall}=await load('worker/auth.ts')
+  const browser=await load('web/admin/target.js')
+  assert.deepEqual({...browser},{siteOrigin:front,apiOrigin:api,repositoryName:'portfolio-cms-staging'})
+  assert.equal((await load('web/admin/github.js')).repositorySlug,slug)
+  assert.ok(read('web/admin/index.html').includes("connect-src 'self' "+api+";"))
+  assert.ok(!fs.existsSync(join(root,'.github')))
+  assert.ok(!fs.existsSync(join(root,'web/local.json')))
+  const config=read('worker/wrangler.toml')
+  for(const line of ['name = "kltzqu-cms-staging"','main = "stage.ts"','routes = []','workers_dev = false','preview_urls = false','name = "AUTH"'])
+    assert.ok(config.includes(line))
+  assert.doesNotMatch(config,/kltzqu\.com|\[\[routes\]\]|script_name/)
+  assert.equal(origin,'https://kltzqu.com')
+  assert.equal((await import('../site/admin/target.js')).apiOrigin,'https://api.kltzqu.com')
+  assert.equal((await import('../site/admin/github.js')).repositorySlug,'kltz4074/portfolio')
+  const db=new Map()
+  const env={OWNER_ID:'42',CLIENT_ID:'fixture',CLIENT_SECRET:'fixture',APP_ID:'1',INSTALLATION_ID:'2',PRIVATE_KEY:'',
+    API_ORIGIN:'https://api.kltzqu.com',REPOSITORY:'kltz4074/portfolio'}
+  const auth=new StageAuth({storage:{get:k=>db.get(k),put:(k,v)=>db.set(k,v),delete:k=>db.delete(k),setAlarm:()=>{}}},env)
+  env.AUTH={get:()=>auth,idFromName:()=>0}
+  const upstream=t.mock.method(globalThis,'fetch',async (url,options)=>{
+    if(url==='https://github.com/login/oauth/access_token'){
+      assert.equal(JSON.parse(options.body).redirect_uri,api+'/auth/github/callback')
+      return Response.json({access_token:'fixture'})
+    }
+    if(url==='https://api.github.com/user')return Response.json({id:42})
+    assert.equal(url,'https://api.github.com/app/installations/2/access_tokens')
+    assert.deepEqual(JSON.parse(options.body).repositories,['portfolio-cms-staging'])
+    return Response.json({token:'fixture',expires_at:new Date(Date.now()+60000).toISOString()})
+  })
+  for(const [handler,url,from] of [[stage,'https://api.kltzqu.com',front],[stage,api,origin],[worker,api,front],[worker,'https://api.kltzqu.com',front]]){
+    const denied=await handler.fetch(new Request(url+'/publish',{method:'POST',headers:{Origin:from}}),env)
+    assert.equal(denied.status,403)
+    assert.notEqual(denied.headers.get('Access-Control-Allow-Origin'),from)
+  }
+  assert.equal(upstream.mock.callCount(),0)
+  const login=await stage.fetch(new Request(api+'/auth/login'),env)
+  const q=new URL(login.headers.get('Location')).searchParams
+  assert.equal(q.get('redirect_uri'),api+'/auth/github/callback')
+  const done=await stage.fetch(new Request(q.get('redirect_uri')+'?code=test&state='+q.get('state'),
+    {headers:{Cookie:login.headers.get('Set-Cookie').split(';')[0]}}),env)
+  assert.equal(done.headers.get('Location'),front+'/admin/')
+  t.mock.method(crypto.subtle,'importKey',async()=>({}))
+  t.mock.method(crypto.subtle,'sign',async()=>new ArrayBuffer(1))
+  assert.equal(await stageInstall(env),'fixture')
+  upstream.mock.restore()
+  const {repo,calls}=mockRepo(t,'restore',archiveFixture(1),(await load('worker/repository.ts')).repository,
+    'https://api.github.com/repos/kltz4074/portfolio-cms-staging/')
+  const restored=await repo.restore(historicRev,rev)
+  assert.equal(restored.restored,1)
+  assert.equal((await repo.publish({revision:rev,restore:historicRev,files:{},doc:restored.doc})).revision,commit)
+  assert.equal(calls.filter(c=>c.p==='git/refs/heads/main').length,1)
+})
+for(const field of ['repositoryName','siteOrigin','apiOrigin'])test('staging rejects production '+field+' alone',async t=>{
+  const root=staging()
+  t.after(()=>fs.copyFileSync(join(root,'web/admin/target.js'),join(root,'site/admin/target.js')))
+  const file=join(root,'site/admin/target.js')
+  const prod=await import('../site/admin/target.js')
+  fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace(new RegExp(field+'=.*'),field+'='+JSON.stringify(prod[field])))
+  await assert.rejects(import(pathToFileURL(join(root,'worker/stage.ts')).href),/Wrong staging target/)
+})
 const mediaName=i=>'uploads/'+String(i).padStart(36,'0')+'.webp'
 function archiveFixture(count){
   const doc=structuredClone(original),currentDoc=structuredClone(original)

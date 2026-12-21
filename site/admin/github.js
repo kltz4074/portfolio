@@ -1,5 +1,6 @@
 // Public repository identity shared by the admin links and the bundled Worker.
-export const repositoryName='portfolio'
+import {repositoryName} from './target.js'
+export {repositoryName}
 export const repositorySlug='kltz4074/'+repositoryName
 const github='https://github.com/'+repositorySlug
 export const commitLink=revision=>github+'/commit/'+revision

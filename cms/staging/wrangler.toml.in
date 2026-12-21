@@ -1,0 +1,17 @@
+name = "kltzqu-cms-staging"
+main = "stage.ts"
+compatibility_date = "2025-06-01"
+workers_dev = false
+preview_urls = false
+routes = []
+
+[[durable_objects.bindings]]
+name = "AUTH"
+class_name = "Auth"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Auth"]
+
+[observability]
+enabled = false

@@ -1,8 +1,9 @@
 import {repositoryName} from '../site/admin/github.js'
 
-export const origin='https://kltzqu.com'
+import {siteOrigin as origin,apiOrigin} from '../site/admin/target.js'
+export {origin}
 export const callbackPath='/auth/github/callback'
-const callback='https://api.kltzqu.com'+callbackPath
+const callback=apiOrigin+callbackPath
 type Storage = {get:(k:string)=>Promise<any>,put:(k:string,v:unknown)=>Promise<void>,delete:(k:string)=>Promise<unknown>,setAlarm:(t:number)=>Promise<void>,list:()=>Promise<Map<string,any>>}
 export type Env = {
   APP_ID:string, CLIENT_ID:string, CLIENT_SECRET:string, OWNER_ID:string, INSTALLATION_ID:string, PRIVATE_KEY:string,

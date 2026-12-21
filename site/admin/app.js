@@ -3,10 +3,10 @@ import {render,previewHTML} from './render.js'
 import {drafts,percentage,endSession,confirmPublication,deploymentRevision} from './drafts.js'
 import {commitLink,runLink,deploymentKey} from './github.js'
 import {optimize,encode} from './media.js'
+import {apiOrigin as api,siteOrigin} from './target.js'
 
 const $=s=>document.querySelector(s)
 const local=location.origin==='http://127.0.0.1:4260'
-const api='https://api.kltzqu.com'
 const workspace=$('#workspace'), main=$('article'), dialog=$('dialog'), pane=$('dialog section')
 const clone=value=>structuredClone(value)
 let session,db,server,state,doc,page='Dashboard',timer,toastTimer,saving=0,dirty=false,busy=false
@@ -567,7 +567,7 @@ async function start(){
   const gate=$('#gate')
   try{
     if(!local){
-      if(location.origin!=='https://kltzqu.com')throw Error('Use the local preview server.')
+      if(location.origin!==siteOrigin)throw Error('Use the local preview server.')
       session=await call('/session')
     }
     server=local?await (await fetch('/local.json')).json():await call('/content')
@@ -596,7 +596,7 @@ async function start(){
   }catch(e){
     gate.replaceChildren(el('h1','kltzqu · Administration'),el('p',e.message))
     if(session)gate.append(button('Log out',()=>logout()))
-    else if(!local&&location.origin==='https://kltzqu.com')gate.append(el('a','Sign in with GitHub',{href:api+'/auth/login',className:'primary'}))
+    else if(!local&&location.origin===siteOrigin)gate.append(el('a','Sign in with GitHub',{href:api+'/auth/login',className:'primary'}))
   }
 }
 if(navigator.locks)navigator.locks.request('portfolio-editor',{ifAvailable:true},lock=>{

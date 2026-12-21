@@ -1,0 +1,16 @@
+import worker from './index.ts'
+import type {Env} from './auth.ts'
+import {siteOrigin,apiOrigin} from '../site/admin/target.js'
+import {repositorySlug} from '../site/admin/github.js'
+export {Auth} from './auth.ts'
+
+// Independent pins catch a mixed bundle before session handling or token issuance.
+if(siteOrigin!=='https://admin.cms-stage.invalid'||apiOrigin!=='https://api.cms-stage.invalid'||
+   repositorySlug!=='kltz4074/portfolio-cms-staging')throw Error('Wrong staging target')
+export default {
+  async fetch(request:Request,env:Env){
+    const origin=request.headers.get('Origin')
+    if(new URL(request.url).origin!==apiOrigin||(origin!==null&&origin!==siteOrigin))return new Response(null,{status:403})
+    return worker.fetch(request,env)
+  }
+}

@@ -1,11 +1,12 @@
 import {origin,callbackPath,guard,installation,requireThat as check,failure,type Env} from './auth.ts'
 import {repository} from './repository.ts'
+import {apiOrigin} from '../site/admin/target.js'
 import {analytics} from './analytics.ts'
 export {Auth} from './auth.ts'
 
 async function handle(r:Request,env:Env){
   const url=new URL(r.url),path=url.pathname
-  check(url.origin==='https://api.kltzqu.com',403)
+  check(url.origin===apiOrigin,403)
   if(r.method==='OPTIONS'){
     check(r.headers.get('Origin')===origin,403)
     return new Response(null,{status:204,headers:{'Access-Control-Allow-Methods':'GET, POST','Access-Control-Allow-Headers':'X-CSRF, Content-Type'}})
