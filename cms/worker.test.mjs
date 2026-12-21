@@ -10,7 +10,12 @@ import {legacy} from '../site/admin/model.js'
 import worker,{Auth} from '../worker/index.ts'
 import {repository,webp} from '../worker/repository.ts'
 import {analytics} from '../worker/analytics.ts'
-import {origin,callback} from '../worker/auth.ts'
+import {origin,installation} from '../worker/auth.ts'
+import {commitLink,runLink} from '../site/admin/github.js'
+
+// Operator-confirmed values. Do not derive these expectations from Worker config.
+const registeredCallback='https://api.kltzqu.com/auth/github/callback'
+const expectedRepo='https://api.github.com/repos/kltz4074/portfolio/'
 
 function setup(t){
   // Fixed, nonfunctional fixture values. No provider traffic or local credentials.
@@ -25,8 +30,11 @@ function setup(t){
 test('private routes, CORS, state, single-use callback, numeric owner, CSRF, expiry and logout',async t=>{
   let id=777
   const {api,db}=setup(t)
-  const fetch=t.mock.method(globalThis,'fetch',async url=>{
-    if(url==='https://github.com/login/oauth/access_token')return Response.json({access_token:'test-only'})
+  const fetch=t.mock.method(globalThis,'fetch',async (url,options)=>{
+    if(url==='https://github.com/login/oauth/access_token'){
+      assert.equal(JSON.parse(options.body).redirect_uri,registeredCallback)
+      return Response.json({access_token:'test-only'})
+    }
     assert.equal(url,'https://api.github.com/user')
     return Response.json({id})
   })
@@ -36,11 +44,14 @@ test('private routes, CORS, state, single-use callback, numeric owner, CSRF, exp
   async function login(invalid=false){
     const r=await api('/auth/login')
     const q=new URL(r.headers.get('Location')).searchParams
-    assert.equal(q.get('redirect_uri'),callback)
+    assert.equal(q.get('redirect_uri'),registeredCallback)
     assert.equal(q.get('code_challenge_method'),'S256')
-    const path='/auth/callback?code=test&state='+(invalid?'wrong':q.get('state'))
+    const path='/auth/github/callback?code=test&state='+(invalid?'wrong':q.get('state'))
     const cookie=r.headers.get('Set-Cookie').split(';')[0]
-    const response=await api(path,cookie)
+    // OAuth returns via top-level navigation, without the admin Origin header.
+    const navigation={Origin:''}
+    assert.equal((await api(path.replace('/auth/github/','/auth/'),cookie,navigation)).status,403)
+    const response=await api(path,cookie,navigation)
     assert.equal((await api(path,cookie)).status,403)
     return response
   }
@@ -62,6 +73,28 @@ test('private routes, CORS, state, single-use callback, numeric owner, CSRF, exp
   for(const [k,v] of db)if(k.startsWith('session:'))v.exp=1
   assert.equal((await api('/session',cookie)).status,401)
 })
+test('installation only requests portfolio with the existing permissions',async t=>{
+  t.mock.method(crypto.subtle,'importKey',async()=>({}))
+  t.mock.method(crypto.subtle,'sign',async()=>new ArrayBuffer(1))
+  const mock=t.mock.method(globalThis,'fetch',async (url,options)=>{
+    assert.equal(url,'https://api.github.com/app/installations/123/access_tokens')
+    assert.equal(options.method,'POST')
+    assert.deepEqual(JSON.parse(options.body),{
+      repositories:['portfolio'],permissions:{contents:'write',actions:'read'}
+    })
+    return Response.json({token:'fixture',expires_at:new Date(Date.now()+60000).toISOString()})
+  })
+  await installation({INSTALLATION_ID:'123',APP_ID:'456',PRIVATE_KEY:''})
+  assert.equal(mock.mock.callCount(),1)
+})
+test('admin links and operator guide use the existing Pages repository and callback',()=>{
+  assert.equal(commitLink('abc123'),'https://github.com/kltz4074/portfolio/commit/abc123')
+  assert.equal(runLink(123),'https://github.com/kltz4074/portfolio/actions/runs/123')
+  const guide=fs.readFileSync('SETUP.md','utf8')
+  assert.ok(guide.includes(registeredCallback))
+  assert.ok(guide.includes('kltz4074/portfolio'))
+  assert.doesNotMatch(guide,/kltz4074\.github\.io|\/auth\/callback/)
+})
 test('auth bucket limits repeated requests',async t=>{
   const {api}=setup(t)
   for(let i=0;i<24;i++)assert.equal((await api('/auth/login')).status,302)
@@ -76,7 +109,8 @@ function mockRepo(t,mode){
   const entries=['cms/content.json',...staticFiles.filter(p=>mode!=='missing'||p!=='script.js').map(p=>'site/'+p),...fs.readdirSync('site',{recursive:true}).map(p=>p.replaceAll('\\','/')).filter(p=>legacy.test(p)).map(p=>'site/'+p)]
   const templates=Object.fromEntries(templateNames.map((name,i)=>[String(i+1).repeat(40),'cms/'+name+'.html']))
   t.mock.method(globalThis,'fetch',async (url,options)=>{
-    const p=url.split('github.io/')[1],body=options.body&&JSON.parse(options.body)
+    assert.ok(url.startsWith(expectedRepo),'Unexpected GitHub repository')
+    const p=url.slice(expectedRepo.length),body=options.body&&JSON.parse(options.body)
     calls.push({p,body})
     if(p==='git/ref/heads/main')return Response.json({object:{sha:mode==='race'&&reads++?next:head,type:'commit'}})
     if(p==='git/commits/'+rev)return Response.json({sha:rev,tree:{sha:tree}})
@@ -104,6 +138,18 @@ function mockRepo(t,mode){
   doc.photos.push({id:'one',city:'Test',date:'2026-01-01',image:path,visible:false})
   return {repo:repository('fixture'),calls,input:{revision:rev,doc,files:{[path]:bytes}}}
 }
+test('Worker revision, history and deployment lookups match the main Pages workflow',async t=>{
+  const {repo,calls}=mockRepo(t)
+  await repo.current()
+  await repo.history()
+  await repo.deployment(commit)
+  assert.ok(calls.some(c=>c.p==='git/ref/heads/main'))
+  assert.ok(calls.some(c=>c.p==='commits?sha=main&path=cms/content.json&per_page=30'))
+  assert.ok(calls.some(c=>c.p==='actions/workflows/pages.yml/runs?branch=main&per_page=30&head_sha='+commit))
+  const workflow=fs.readFileSync('.github/workflows/pages.yml','utf8')
+  assert.equal(workflow.match(/branches: \[main\]/g)?.length,2)
+  assert.equal(workflow.match(/github.ref == 'refs\/heads\/main'/g)?.length,2)
+})
 test('one validated batch and commit, duplicate rejected, deployment failure remains separate',async t=>{
   const {repo,input,calls}=mockRepo(t)
   assert.deepEqual(await repo.publish(input),{revision:commit})

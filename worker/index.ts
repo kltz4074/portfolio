@@ -1,4 +1,4 @@
-import {origin,guard,installation,requireThat as check,failure,type Env} from './auth.ts'
+import {origin,callbackPath,guard,installation,requireThat as check,failure,type Env} from './auth.ts'
 import {repository} from './repository.ts'
 import {analytics} from './analytics.ts'
 export {Auth} from './auth.ts'
@@ -15,7 +15,7 @@ async function handle(r:Request,env:Env){
   const auth=await stub.fetch(new Request(r.url,{method:r.method,headers:{
     Cookie:r.headers.get('Cookie')||'',Origin:r.headers.get('Origin')||'','X-CSRF':r.headers.get('X-CSRF')||''
   }}))
-  if(!auth.ok||['/auth/login','/auth/callback','/session','/logout'].includes(path))return auth
+  if(!auth.ok||['/auth/login',callbackPath,'/session','/logout'].includes(path))return auth
   if(path==='/analytics')return Response.json(await analytics(env,url.searchParams))
   check(['/content','/publish','/history','/deployment','/restore','/storage'].includes(path),404)
   const repo=repository(await installation(env))

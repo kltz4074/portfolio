@@ -1,3 +1,4 @@
+import {repositorySlug} from '../site/admin/github.js'
 import {plan,templateNames} from '../cms/artifact.mjs'
 import {request,requireThat as check,Failure} from './auth.ts'
 import {validate,legacy,upload,usage,changes,images} from '../site/admin/model.js'
@@ -5,7 +6,7 @@ export type Entry={path:string,sha:string,size:number,type:string,mode:string}
 type Publish={revision:string,doc:any,files:Record<string,string>,restore?:string}
 export const sha=(v:unknown)=>typeof v==='string'&&/^[a-f0-9]{40}$/.test(v)
 const file='cms/content.json'
-const base='https://api.github.com/repos/kltz4074/kltz4074.github.io/'
+const base='https://api.github.com/repos/'+repositorySlug+'/'
 const mediaPath=(p:string)=>p.startsWith('site/')&&(legacy.test(p.slice(5))||upload.test(p.slice(5)))
 export function webp(s:string){
   check(typeof s==='string'&&s.length<4000000&&/^[a-zA-Z0-9+/]+=*$/.test(s))

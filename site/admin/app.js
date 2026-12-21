@@ -1,12 +1,12 @@
 import {changes,validate,sections,images,usage,upload,same} from './model.js'
 import {render,previewHTML} from './render.js'
 import {drafts,percentage,endSession} from './drafts.js'
+import {commitLink,runLink} from './github.js'
 import {optimize,encode} from './media.js'
 
 const $=s=>document.querySelector(s)
 const local=location.origin==='http://127.0.0.1:4260'
 const api='https://api.kltzqu.com'
-const github='https://github.com/kltz4074/kltz4074.github.io'
 const workspace=$('#workspace'), main=$('article'), dialog=$('dialog'), pane=$('dialog section')
 const clone=value=>structuredClone(value)
 let session,db,server,state,doc,page='Dashboard',timer,toastTimer,saving=0,dirty=false,busy=false
@@ -373,7 +373,7 @@ async function deployment(target,id){
   target.textContent='Checking…'
   try{
     const run=await call('/deployment'+(id?'?revision='+id:''))
-    target.replaceChildren(bar(run.state,run.id?link('Workflow ↗',github+'/actions/runs/'+run.id):'',button('Refresh',()=>deployment(target,id))))
+    target.replaceChildren(bar(run.state,run.id?link('Workflow ↗',runLink(run.id)):'',button('Refresh',()=>deployment(target,id))))
     if(run.state.startsWith('Deployment '))target.append(el('p','Inspect and rerun the failed job in Actions. The content is already committed.'))
   }catch(e){target.textContent=e.message}
 }
@@ -384,7 +384,7 @@ async function historyList(target,short=false){
     if(!list.length)target.append(el('p','No content commits yet.'))
     for(const c of list.slice(0,short?4:30)){
       const status=el('div')
-      const line=row(grow(link(c.message,github+'/commit/'+c.revision),el('p',new Date(c.date).toLocaleString()),status))
+      const line=row(grow(link(c.message,commitLink(c.revision)),el('p',new Date(c.date).toLocaleString()),status))
       if(!short)line.append(button('Status',()=>deployment(status,c.revision)),button('Stage restore',async()=>{
         const old=await call('/restore?revision='+c.revision)
         if(confirm('Replace your draft with this revision for review?')){

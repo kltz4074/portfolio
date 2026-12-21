@@ -1,4 +1,8 @@
-export const origin='https://kltzqu.com', callback='https://api.kltzqu.com/auth/callback'
+import {repositoryName} from '../site/admin/github.js'
+
+export const origin='https://kltzqu.com'
+export const callbackPath='/auth/github/callback'
+const callback='https://api.kltzqu.com'+callbackPath
 type Storage = {get:(k:string)=>Promise<any>,put:(k:string,v:unknown)=>Promise<void>,delete:(k:string)=>Promise<unknown>,setAlarm:(t:number)=>Promise<void>,list:()=>Promise<Map<string,any>>}
 export type Env = {
   APP_ID:string, CLIENT_ID:string, CLIENT_SECRET:string, OWNER_ID:string, INSTALLATION_ID:string, PRIVATE_KEY:string,
@@ -34,7 +38,7 @@ export async function installation(env:Env){
   const jwt=data+'.'+encode(new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5',key,bytes(data))))
   requireThat(/^\d+$/.test(env.INSTALLATION_ID),503)
   const result=await request('https://api.github.com/app/installations/'+env.INSTALLATION_ID+'/access_tokens',jwt,
-    {repositories:['kltz4074.github.io'],permissions:{contents:'write',actions:'read'}})
+    {repositories:[repositoryName],permissions:{contents:'write',actions:'read'}})
   requireThat(typeof result.token==='string'&&result.token.length>0&&Date.parse(result.expires_at)>Date.now(),502)
   return result.token
 }
@@ -44,7 +48,7 @@ function readCookie(r:Request,name:string){
 }
 export function guard(r:Request){
   const path=new URL(r.url).pathname
-  if(['/auth/login','/auth/callback'].includes(path))return requireThat(r.method==='GET',405)
+  if(['/auth/login',callbackPath].includes(path))return requireThat(r.method==='GET',405)
   requireThat(r.headers.get('Origin')===origin,403,'Origin denied')
   requireThat(r.method===(['/publish','/logout'].includes(path)?'POST':'GET'),405)
 }
@@ -78,7 +82,7 @@ export class Auth {
         const query=new URLSearchParams({client_id:env.CLIENT_ID,redirect_uri:callback,state,code_challenge:await digest(verifier),code_challenge_method:'S256'})
         return new Response(null,{status:302,headers:{Location:'https://github.com/login/oauth/authorize?'+query,'Set-Cookie':cookie('flow',nonce,300)}})
       }
-      if(path==='/auth/callback'){
+      if(path===callbackPath){
         const k='flow:'+await digest(readCookie(r,'flow'))
         const flow=await this.db.get(k)
         await this.db.delete(k)
