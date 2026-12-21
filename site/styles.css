@@ -336,3 +336,39 @@ html:has(dialog[open]) {overflow: hidden}
 .game-details {margin-top: .55rem; font-size: 13px; overflow-wrap: anywhere}
 .game-details summary {cursor: pointer; color: var(--link)}
 .game-details p {margin-top: .45rem; text-align: left; white-space: pre-line}
+
+/* Keep the wallpaper still between scene changes. Avoid a full-screen SVG
+   noise filter over every scrolling frame. */
+body::before {content: none}
+.scenes img {translate: none; transition: none}
+.scene {transition: opacity .32s ease-out}
+.art img, .thumb img {transition: transform .32s cubic-bezier(.2,.7,.22,1)}
+.art::after, .thumb::after {transition: none}
+@keyframes settle {
+  from {opacity: .25; transform: translateY(7px)}
+}
+@keyframes reveal-frame {
+  from {opacity: .35; transform: scale(.985)}
+}
+@media (prefers-reduced-motion: no-preference) {
+  header, .intro, #games article {animation: settle .34s cubic-bezier(.22,.72,.22,1) backwards}
+  .intro {animation-delay: 40ms}
+  #games article {animation-delay: 75ms}
+  #games article:nth-child(2) {animation-delay: 115ms}
+  #games article:nth-child(3) {animation-delay: 155ms}
+  nav a {position: relative}
+  nav a::after {
+    content: ""; position: absolute; inset: auto 0 2px; height: 1px;
+    background: currentColor; transform: scaleX(0); transform-origin: left;
+    transition: transform .22s ease-out;
+  }
+  nav a:is(:hover,:focus-visible)::after {transform: scaleX(1)}
+  .socials a, .preview {transition: transform .18s ease-out, background-color .18s}
+  .socials a:is(:hover,:focus-visible), .preview:hover {transform: translateY(-2px)}
+  .socials a:active, .preview:active {transform: scale(.97)}
+  #screen > img, dialog[open] {animation: reveal-frame .2s ease-out}
+  .game-details[open] > p {animation: settle .18s ease-out}
+}
+@media (prefers-reduced-motion: reduce) {
+  .cover:hover img, .thumb:hover img, .socials a:hover :is(img,svg) {transform: none}
+}

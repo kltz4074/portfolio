@@ -7,11 +7,13 @@ const pointer = matchMedia("(hover: hover) and (pointer: fine) and (prefers-redu
 
 function setupScenes() {
   const backdrop = document.querySelector(".scenes");
+  let active;
   const scenes = gallery.map((project, index) => {
     const scene = createElement("div");
     scene.className = "scene";
     const image = new Image();
     image.alt = "";
+    image.decoding = "async";
     image.classList.toggle("unreleased", unreleased(project));
     image.fetchPriority = index === 0 ? "high" : "low";
     image.onerror = () => {
@@ -33,7 +35,11 @@ function setupScenes() {
 
   function show(index) {
     if (scenes[index]?.hidden) index = scenes.findIndex(scene => !scene.hidden);
-    scenes.forEach((scene, i) => scene.classList.toggle("active", i === index));
+    const next = scenes[index];
+    if (next === active) return;
+    active?.classList.toggle("active", false);
+    next?.classList.toggle("active", true);
+    active = next;
   }
 
   show(0);
@@ -51,11 +57,7 @@ function setupScenes() {
     if (!shelf.contains(event.relatedTarget)) show(0);
   };
 
-  document.addEventListener("pointermove", event => {
-    if (!pointer.matches || event.pointerType !== "mouse") return;
-    backdrop.style.setProperty("--x", (0.5 - event.clientX / innerWidth) * 28 + "px");
-    backdrop.style.setProperty("--y", (0.5 - event.clientY / innerHeight) * 18 + "px");
-  });
+  // Crossfade on card changes only. Mouse movement never repaints the wallpaper.
 }
 
 function linkTo(project) {
@@ -69,6 +71,7 @@ function thumbnail(file, fallback, alt, fallbackAlt) {
   const image = new Image();
   image.alt = alt || "";
   image.loading = "lazy";
+  image.decoding = "async";
   image.onerror = () => {
     if (fallback) {
       image.alt = fallbackAlt || "";

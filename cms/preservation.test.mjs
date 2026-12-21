@@ -59,25 +59,22 @@ test('nine original records retain order, IDs, text, links, artwork, galleries a
     }
   })
 })
-test('both pages share one email and independently escaped navigation and social labels',()=>{
+test('home contact and editable labels survive removal of the Retro page',()=>{
   const d=structuredClone(fixture)
-  for(const page of ['home','retro']){
-    for(const key of Object.keys(d[page]).filter(k=>k.startsWith('nav')||k.endsWith('Label')&&!['downloadsLabel','yearsLabel'].includes(k))){
-      d[page][key]=page+key+' <&"'
-    }
+  for(const key of Object.keys(d.home).filter(k=>k.startsWith('nav')||k.endsWith('Label')&&!['downloadsLabel','yearsLabel'].includes(k))){
+    d.home[key]='home'+key+' <&"'
   }
   d.photography=true
   d.settings.email='example@example.org'
   const edited=release(d)
-  for(const [name,path] of [['home','index.html'],['retro','retro/index.html']]){
-    const html=edited.pages.get(path)
-    for(const key in d[name])if(d[name][key].endsWith('<&"'))assert.ok(html.includes(name+key+' &lt;&amp;&quot;'),key)
-    for(const [artifact,address] of [[baseline,'contact@kltzqu.com'],[edited,d.settings.email]]){
-      const page=artifact.pages.get(path)
-      assert.deepEqual([...page.matchAll(/mailto:([^"]+)"/g)].map(m=>m[1]),[address,address])
-      assert.ok(page.includes('>'+address+'</a>'))
-      assert.doesNotMatch(page,/gmail\.com/)
-    }
+  const html=edited.pages.get('index.html')
+  for(const key in d.home)if(d.home[key].endsWith('<&"'))assert.ok(html.includes('home'+key+' &lt;&amp;&quot;'),key)
+  for(const [artifact,address] of [[baseline,'contact@kltzqu.com'],[edited,d.settings.email]]){
+    assert.ok(!artifact.manifest.has('retro/index.html'))
+    const page=artifact.pages.get('index.html')
+    assert.deepEqual([...page.matchAll(/mailto:([^"]+)"/g)].map(m=>m[1]),[address,address])
+    assert.ok(page.includes('>'+address+'</a>'))
+    assert.doesNotMatch(page,/gmail\.com/)
   }
   const legacy=structuredClone(fixture)
   legacy.settings.retroEmail='kltzqu@gmail.com'
@@ -105,17 +102,32 @@ class Element {
 }
 let nodes
 function lookup(id){return nodes[id]??=new Element(id)}
-function run(d){
+function run(d,events={},motion=false){
   nodes={}
   const artifact=release(d)
   const context=vm.createContext({
-    document:{createElement:t=>new Element(t),querySelector:lookup,addEventListener(){}},
+    document:{createElement:t=>new Element(t),querySelector:lookup,addEventListener:(type,fn)=>events[type]=fn},
     Image:class extends Element{constructor(){super('img')}},
-    matchMedia:()=>({matches:false})
+    matchMedia:()=>({matches:motion})
   })
   const scripts=[...artifact.pages.get('index.html').matchAll(/<script defer src="([^"]+)"/g)]
   for(const [,path] of scripts)vm.runInContext(artifact.pages.get(path)??read('site/'+path),context)
 }
+test('wallpaper only changes on a new game, never on continuous mouse movement',()=>{
+  const events={}
+  run(fixture,events,true)
+  assert.equal(events.pointermove,undefined)
+  const updates=[]
+  lookup('.scenes').children.forEach((node,index)=>node.classList.toggle=(name,on)=>updates.push([index,name,on]))
+  const card=lookup('#games').children[1]
+  card.onpointerenter({pointerType:'touch'})
+  assert.equal(updates.length,0)
+  for(let i=0;i<100;i++)card.onpointerenter({pointerType:'mouse'})
+  assert.deepEqual(updates,[[0,'active',false],[1,'active',true]])
+  lookup('#games').onpointerleave()
+  assert.deepEqual(updates.at(-1),[0,'active',true])
+  assert.match(read('site/styles.css'),/prefers-reduced-motion: no-preference/)
+})
 test('game covers and links, wraparound arrows, keyboard, project anchors and video controls',()=>{
   run(fixture)
   const cards=lookup('#games').children,rows=lookup('#list').children

@@ -2,10 +2,10 @@ import {publicPage} from './beacon.mjs'
 import {images,legacy} from '../site/admin/model.js'
 import {render} from '../site/admin/render.js'
 
-export const templateNames=['home','retro','photography']
+export const templateNames=['home','photography']
 export const staticFiles=[
   'assets/Inter-OFL.txt','assets/inter.woff2','assets/github.svg','assets/grain.svg','assets/itchdotio.svg',
-  'script.js','game-details.js','styles.css','retro/app.js','retro/mark.svg','retro/style.css',
+  'script.js','game-details.js','styles.css',
   'photography/gallery.css','photography/gallery.js',
   ...['index.html','admin.css','app.js','drafts.js','github.js','target.js','media.js','model.js','preview.js','render.js'].map(p=>'admin/'+p)
 ]
@@ -29,7 +29,6 @@ export function plan(doc,templates,inventory,production=true){
   }
   const pages=new Map([
     ['index.html',publicPage(result.home,production)],
-    ['retro/index.html',publicPage(result.retro,production)],
     ['retro/projects.js',result.data],
     ['photography/index.html',doc.photography?publicPage(result.photography,production):'<!doctype html><meta name="robots" content="noindex"><title>Unavailable</title><a href="/">Return home</a>'],
     ['admin/templates.json',JSON.stringify(templates)],

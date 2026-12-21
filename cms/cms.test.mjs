@@ -11,7 +11,7 @@ import {publicPage} from './beacon.mjs'
 import {captureDate} from '../site/admin/media.js'
 
 const read=p=>fs.readFileSync(p,'utf8')
-const templates=Object.fromEntries(['home','retro','photography'].map(k=>[k,read('cms/'+k+'.html')]))
+const templates=Object.fromEntries(['home','photography'].map(k=>[k,read('cms/'+k+'.html')]))
 const draft=()=>structuredClone(original)
 test('baseline and edited draft previews load identical project data before layout scripts',()=>{
   const d=draft()
@@ -28,18 +28,18 @@ test('baseline and edited draft previews load identical project data before layo
     assert.equal(result.projects.filter(p=>p.featured).length,edit?2:3)
     assert.equal(result.projects.filter(p=>!p.featured).length,edit?7:6)
     if(edit)assert.match(result.home,/&lt;b&gt;markup/)
-    for(const k of ['home','retro']){
-      const html=previewHTML(result,k,'http://localhost')
+    {
+      const html=previewHTML(result,'home','http://localhost')
       assert.doesNotMatch(html,/beacon|src="blob:|src="(?:retro\/)?projects.js"|{{/)
       const json=html.split('id="draft-projects">')[1].split('</script>')[0]
       assert.equal(vm.runInNewContext(read('site/admin/preview.js')+';JSON.stringify(projects)',{
         document:{getElementById:()=>({textContent:json}),addEventListener:()=>{}}
       }),built)
-      assert.ok(html.indexOf('/admin/preview.js')<html.indexOf(k==='home'?'src="script.js"':'src="app.js"'))
+      assert.ok(html.indexOf('/admin/preview.js')<html.indexOf('src="script.js"'))
     }
   }
 })
-test('all baseline images exist and staged images resolve in all three layouts',()=>{
+test('all baseline images exist and staged images resolve in both layouts',()=>{
   const d=draft()
   for(const p of images(d))assert.ok(fs.existsSync('site/'+p))
   const path='uploads/12345678-abcd-1234-abcd-123456789012.webp'
@@ -47,7 +47,7 @@ test('all baseline images exist and staged images resolve in all three layouts',
   d.games[0].cover=d.games[0].scene=d.games[0].screenshots[0]=d.appearance.avatar=d.appearance.retroFirst=path
   d.photos.push({id:'test',date:'2026-02-01',city:'Test',visible:true,image:path})
   const x=render(d,templates,p=>p===path?'blob:local':p)
-  for(const k of ['home','retro','photography'])assert.match(x[k],/src="blob:local"/)
+  for(const k of ['home','photography'])assert.match(x[k],/src="blob:local"/)
   assert.equal(x.projects[0].screenshots[0],'blob:local')
   assert.equal(x.projects[0].cover,'blob:local')
   assert.equal(usage(d,path).length,4)
@@ -60,7 +60,7 @@ test('production-only beacon occurs exactly once, excluded from local, admin, in
     const dir=prod?'pages-dist/':'dist/'
     for(const path of fs.readdirSync(dir,{recursive:true}).map(s=>s.replaceAll('\\','/')).filter(s=>/\.(html|js|json)$/.test(s))){
       const text=read(dir+path)
-      const count=prod&&['index.html','retro/index.html',...(JSON.parse(read('cms/content.json')).photography?['photography/index.html']:[])].includes(path)?1:0
+      const count=prod&&['index.html',...(JSON.parse(read('cms/content.json')).photography?['photography/index.html']:[])].includes(path)?1:0
       for(const marker of ['static.cloudflareinsights.com/beacon.min.js','data-cf-beacon','2bde2da2dbf447dbac186bc0b1a2a1c3'])
         assert.equal(text.split(marker).length-1,count,path)
     }

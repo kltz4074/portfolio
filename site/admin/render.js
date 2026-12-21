@@ -14,8 +14,7 @@ export function render(d,templates,resolve=p=>p){
   const background=projects.find(p=>p.featured)
   const special={
     avatarAlt:escape(alt(d.appearance.avatar)),
-    background:escape(background?.scene||background?.screenshots[0]||background?.cover||background?.video?.poster||resolve(d.settings.ogImage)),
-    skills:d.retro.skillList.split(',').map(s=>'<li>'+escape(s.trim())+'</li>').join('')
+    background:escape(background?.scene||background?.screenshots[0]||background?.cover||background?.video?.poster||resolve(d.settings.ogImage))
   }
   function page(template,labels){
     return template.replace(/{{(\w+)(?:\.(\w+))?}}/g,(_,group,k)=>{
@@ -26,7 +25,7 @@ export function render(d,templates,resolve=p=>p){
     }).replaceAll('../blob:','blob:').replaceAll('../data:image/','data:image/')
   }
   const photos=d.photos.filter(p=>p.visible).map(p=>'<figure><img loading="lazy" src="'+escape(resolve(p.image)).replace(/^(?!blob:|data:image\/)/,'../')+'" alt="'+escape(alt(p.image)||p.city)+'"><figcaption>'+escape(p.date)+' · '+escape(p.city)+'</figcaption></figure>').join('')
-  return {home:page(templates.home,d.home),retro:page(templates.retro,d.retro),
+  return {home:page(templates.home,d.home),
     photography:templates.photography.replace('{{photos}}',()=>photos),
     projects, data:'const projects = '+JSON.stringify(projects).replaceAll('<','\\u003c')+';\n'}
 }

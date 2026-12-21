@@ -8,3 +8,9 @@ dialog{background:#090909;color:white;border:none;width:100vw;height:100dvh;max-
 dialog img{width:100%;height:calc(100dvh - 120px);object-fit:contain}
 button{border:none;background:none;font-size:24px;padding:10px 20px;cursor:pointer}
 dialog>button{display:block;margin-left:auto}footer{display:flex;align-items:center;justify-content:center;gap:1rem}
+@media(prefers-reduced-motion:no-preference){
+  figure img{transition:transform .22s ease-out}
+  figure img:is(:hover,:focus-visible){transform:translateY(-3px)}
+  dialog[open] img{animation:focus-photo .2s ease-out}
+}
+@keyframes focus-photo{from{opacity:.4;transform:scale(.985)}}

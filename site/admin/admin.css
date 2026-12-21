@@ -2,7 +2,7 @@
 :root{color-scheme:dark;--gold:#e3b47a;--muted:#aaa6a1;--rule:#363330;--panel:#1a1919;background:#131212;color:#eeeae4;font:14px/1.55 Inter,system-ui,sans-serif}
 *{box-sizing:border-box}body,h1,h2,p{margin:0}[hidden]{display:none!important}
 button,a,input,textarea,select{font:inherit;color:inherit}
-button,a{cursor:pointer;text-decoration:none;transition:.15s}
+button,a{cursor:pointer;text-decoration:none;transition:background-color .14s,color .14s,transform .14s}
 button,input,textarea,select{border:1px solid var(--rule);border-radius:7px;background:#222121;padding:7px 12px;max-width:100%}
 input,textarea,select{background:#111;width:100%;padding:10px;accent-color:var(--gold)}
 input[type=checkbox]{width:auto;margin:6px}
@@ -27,7 +27,7 @@ nav small{display:block;margin:25px 12px 6px;font-size:11px;font-weight:600;lett
 #saved,dialog strong,.grow{flex:1;min-width:0;overflow-wrap:anywhere}
 #saved{text-align:right;margin-right:10px}
 article,#notice{max-width:1100px;margin:auto;padding:0 4vw}
-article{padding-bottom:90px;animation:appear .16s ease-out}
+article{padding-bottom:90px}
 #notice:not(:empty){padding-top:20px;color:var(--gold)}
 h1{font-size:25px;font-weight:600;letter-spacing:-.04em;margin:34px 0 20px}
 h2{font-size:16px;margin:28px 0 12px;font-weight:600}
@@ -50,6 +50,15 @@ output:not(:empty){position:fixed;bottom:22px;left:50%;transform:translateX(-50%
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
 progress{accent-color:var(--gold);max-width:100%}details{padding-block:8px}
 @keyframes appear{from{opacity:.6;transform:translateY(3px)}}
+@media(prefers-reduced-motion:no-preference){
+  article>h1,dialog[open],#gate:not([hidden]),output:not(:empty){animation:appear .18s ease-out}
+  output:not(:empty){animation-name:notify}
+  nav button[aria-current=true]{box-shadow:inset 3px 0 var(--gold)}
+  button:not(:disabled):active{transform:scale(.97)}
+  dialog[open]::backdrop{animation:dim .16s ease-out}
+}
+@keyframes notify{from{opacity:0;transform:translate(-50%,6px)}}
+@keyframes dim{from{opacity:0}}
 @media(max-width:780px){
  #workspace{display:block}aside{padding:6px 12px}aside header,nav small,aside>a{display:none}
  nav{display:flex;overflow:auto;margin:0}nav button{white-space:nowrap}

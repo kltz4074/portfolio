@@ -12,7 +12,7 @@ const clone=value=>structuredClone(value)
 let session,db,server,state,doc,page='Dashboard',timer,toastTimer,saving=0,dirty=false,busy=false
 let undo=[],selected=new Set(),pending=Promise.resolve(),version=0
 const urls=new Map()
-let confirmedRevision
+let confirmedRevision,refreshAfterEdit=false
 const receipt=el('section','',{hidden:true})
 receipt.setAttribute('role','status')
 $('#notice').after(receipt)
@@ -62,7 +62,7 @@ function source(path){
 function thumb(path){
   if(!path)return ''
   if(path.endsWith('.webm'))return el('video','',{src:source(path),controls:true,preload:'metadata'})
-  return el('img','',{src:source(path),loading:'lazy',alt:doc.media.find(m=>m.path===path)?.alt||''})
+  return el('img','',{src:source(path),loading:'lazy',decoding:'async',alt:doc.media.find(m=>m.path===path)?.alt||''})
 }
 function count(){
   const n=changes(state.base,doc).length
@@ -95,8 +95,9 @@ function change(fn,redraw=true,typing=false){
   $('#saved').textContent='Saving…'
   clearTimeout(timer)
   timer=setTimeout(()=>{timer=null;save()},300)
-  count()
-  if(redraw)draw()
+  if(dialog.open)refreshAfterEdit=true
+  if(redraw&&!dialog.open)draw()
+  else count()
 }
 window.onbeforeunload=e=>{if(dirty||saving||busy){e.preventDefault();e.returnValue=true}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty&&!busy)save()})
@@ -108,21 +109,23 @@ function reset(){
 }
 function go(next){
   dialog.close()
+  if(page===next&&!refreshAfterEdit&&names[page])return
   page=next
   selected.clear()
   draw()
   scrollTo(0,0)
 }
 function draw(){
+  refreshAfterEdit=false
   count()
   for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-current',String(b.textContent===page))
   $('#notice').textContent=state.revision!==server.revision?'Repository changed. Export your draft before reconciling. Publishing blocked.':
     local?'Local preview · Publishing and external integrations disabled.':''
   main.replaceChildren(el('h1',page))
   if(names[page])return catalog(names[page])
-  if(page==='Pages')return ['home','retro'].forEach(k=>main.append(el('h2',label(k)),...fields(doc[k])))
+  if(page==='Pages')return main.append(el('h2','Home'),...fields(doc.home))
   if(page==='Appearance'){
-    for(const k in doc.appearance)main.append(imageField(doc.appearance,k),button('Reset to saved image',()=>change(()=>doc.appearance[k]=state.base.appearance[k])))
+    main.append(imageField(doc.appearance,'avatar'),button('Reset to saved image',()=>change(()=>doc.appearance.avatar=state.base.appearance.avatar)))
     for(const p of [...doc.games,...doc.projects])if(p.featured)main.append(imageField(p,'scene',p.title+' background'))
     return
   }
@@ -172,7 +175,7 @@ function add(group,p){
 }
 function edit(group,p){
   const again=()=>edit(group,p)
-  const refresh=()=>{draw();again()}
+  const refresh=again
   if(group==='photos')return modal('Photograph',imageField(p,'image','Image',refresh),input('Capture date',p.date,v=>change(()=>p.date=v),'date'),...fields(p,['city','visible']),button('Done',()=>dialog.close()))
   const game=group==='games'
   modal(game?'Game':'Project',...fields(p,['title','description','fullDescription',...(game?[]:['category']),'tools','status','featured','visible','highlight']),
@@ -197,7 +200,7 @@ function edit(group,p){
   pane.append(input('Trailer link (HTTPS)',p.trailer,v=>change(()=>p.trailer=v,false,true)),...fields(p,[...(game?['releaseDate','genres','tags','roles','team','jam','rankings','achievements']:[])]),button('Done',()=>dialog.close(),'primary'))
 }
 function move(list,from,to){list.splice(to,0,list.splice(from,1)[0])}
-dialog.addEventListener('close',()=>{if(doc)draw()})
+dialog.addEventListener('close',()=>{if(doc&&refreshAfterEdit)draw()})
 
 function drop(photos,done=()=>{}){
   const status=el('small')
@@ -251,7 +254,12 @@ function catalog(group){
   if(photos)main.append(input('Enable public photography page and navigation',doc.photography,v=>change(()=>doc.photography=v),'checkbox'))
   if(media||photos)main.append(drop(photos))
   const toolbar=bar(),list=el('div')
-  const search=el('input','',{type:'search',placeholder:'Filter '+page.toLowerCase(),oninput:refresh})
+  let queued=false
+  const search=el('input','',{type:'search',placeholder:'Filter '+page.toLowerCase(),oninput:()=>{
+    if(queued)return
+    queued=true
+    requestAnimationFrame(()=>{queued=false;if(list.isConnected)refresh()})
+  }})
   const filter=option(media?['All','Staged','Referenced','Unused']:['All','Visible','Hidden'],refresh)
   const sort=option(['Manual order','A to Z','Z to A'],refresh)
   for(const [node,name] of [[search,'Search'],[filter,'Filter'],[sort,'Order']])node.setAttribute('aria-label',name)
@@ -259,13 +267,23 @@ function catalog(group){
   function refresh(){
     const title=p=>p.title||p.city||p.path||'Untitled'
     const match=p=>media?(filter.value==='Staged'?!!state.files[p.path]:!!usage(doc,p.path).length===(filter.value==='Referenced')):p.visible===(filter.value==='Visible')
-    const visible=entries.filter(p=>(filter.value==='All'||match(p))&&JSON.stringify(p).toLowerCase().includes(search.value.toLowerCase()))
+    const query=search.value.toLowerCase()
+    const visible=entries.filter(p=>(filter.value==='All'||match(p))&&(!query||JSON.stringify(p).toLowerCase().includes(query)))
     if(sort.selectedIndex)visible.sort((a,b)=>title(a).localeCompare(title(b))*(sort.selectedIndex===1?1:-1))
+    updateToolbar(visible)
+    renderRows(visible,title)
+  }
+  function updateToolbar(visible){
     const picked=entries.filter(p=>selected.has(id(p)))
-    toolbar.replaceChildren(button('Select shown',()=>{visible.forEach(p=>selected.add(id(p)));refresh()}))
+    function sync(){
+      const boxes=list.querySelectorAll('input[type=checkbox]')
+      visible.forEach((p,i)=>boxes[i].checked=selected.has(id(p)))
+      updateToolbar(visible)
+    }
+    toolbar.replaceChildren(button('Select shown',()=>{visible.forEach(p=>selected.add(id(p)));sync()}))
     if(!media&&!photos)toolbar.append(button('+ Add '+(group==='games'?'game':'project'),()=>add(group),'primary'))
     if(picked.length){
-      toolbar.append(button('Clear '+picked.length,()=>{selected.clear();refresh()}),button('Delete',()=>remove(group,picked),'danger'))
+      toolbar.append(button('Clear '+picked.length,()=>{selected.clear();sync()}),button('Delete',()=>remove(group,picked),'danger'))
       if(photos)for(const k of ['date','city'])toolbar.append(button('Set '+k,()=>{
         const field=el('input','',{type:k==='date'?'date':'text',required:true})
         modal('Update '+picked.length+' photographs',el('label',[label(k),field]),button('Apply',()=>{
@@ -276,6 +294,8 @@ function catalog(group){
       }))
       if(!media)for(const v of [true,false])toolbar.append(button(v?'Show':'Hide',()=>change(()=>picked.forEach(p=>p.visible=v))))
     }
+  }
+  function renderRows(visible,title){
     list.replaceChildren()
     if(!visible.length)list.append(el('p','No matching items.'))
     for(const p of visible){
@@ -284,7 +304,7 @@ function catalog(group){
       const info=el('p',photos?p.date:p.status||'')
       const box=el('input','',{type:'checkbox',checked:selected.has(id(p)),onchange:()=>{
         if(box.checked)selected.add(id(p));else selected.delete(id(p))
-        refresh()
+        updateToolbar(visible)
       }})
       box.setAttribute('aria-label','Select '+title(p))
       const line=row(box,img,grow(el('strong',title(p)),info))
@@ -326,8 +346,13 @@ function catalog(group){
   }
   refresh()
 }
+let templateRequest
 async function preview(k='home'){
-  const templates=await (await fetch('templates.json')).json()
+  templateRequest??=fetch('templates.json').then(r=>{
+    if(!r.ok)throw Error('Preview templates unavailable')
+    return r.json()
+  }).catch(e=>{templateRequest=null;throw e})
+  const templates=await templateRequest
   validate(doc)
   const inline=new Map()
   for(const path of new Set(images(doc)))if(state.files[path])inline.set(path,'data:image/webp;base64,'+await encode(state.files[path]))
@@ -337,7 +362,7 @@ async function preview(k='home'){
   frame.referrerPolicy='no-referrer'
   frame.setAttribute('allow',"camera 'none'; microphone 'none'; geolocation 'none'; clipboard-read 'none'; clipboard-write 'none'")
   frame.srcdoc=previewHTML(result,k,location.origin)
-  modal('Draft preview',bar(...['home','retro','photography'].map(v=>button(label(v),()=>preview(v)))),frame)
+  modal('Draft preview',bar(...['home','photography'].map(v=>button(label(v),()=>preview(v)))),frame)
 }
 function review(publish=false){
   const items=changes(state.base,doc)
@@ -570,11 +595,13 @@ async function start(){
       if(location.origin!==siteOrigin)throw Error('Use the local preview server.')
       session=await call('/session')
     }
-    server=local?await (await fetch('/local.json')).json():await call('/content')
-    const saved=await Promise.race([
+    const content=local?fetch('/local.json').then(r=>r.json()):call('/content')
+    const stored=Promise.race([
       drafts().then(store=>{db=store;return db.load()}),
       new Promise((_,reject)=>setTimeout(()=>reject(Error('Draft storage unavailable.')),8000))
     ])
+    const [snapshot,saved]=await Promise.all([content,stored])
+    server=snapshot
     if(saved){
       upgradeContent(saved.base)
       upgradeContent(saved.doc)

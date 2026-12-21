@@ -41,7 +41,7 @@ export function staging(){
   for(const [k,text] of Object.entries(templates))write(join(root,'cms',k+'.html'),text)
   write(join(root,'cms/content.json'),isolated(read('cms/content.json')))
   const {manifest}=build(false,doc,site,web)
-  for(const p of ['index.html','retro/index.html','photography/index.html','admin/templates.json']){
+  for(const p of ['index.html','photography/index.html','admin/templates.json']){
     const dest=join(web,p)
     write(dest,read(dest).replaceAll('https://kltzqu.com/',target.siteOrigin+'/'))
   }

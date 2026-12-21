@@ -32,10 +32,11 @@ export function smoke(root,manifest){
     const r=response(root,manifest,'/'+p)
     if(!actual.has(p)||!r.headers['Content-Type']||!fs.statSync(r.file).size)throw Error('Invalid output '+p)
     if(p.endsWith('.html'))checkLinks(p,fs.readFileSync(r.file,'utf8'),manifest)
-    if(/\.(js|html|json)$/.test(p)&&!['index.html','retro/index.html','photography/index.html'].includes(p)&&
+    if(/\.(js|html|json)$/.test(p)&&!['index.html','photography/index.html'].includes(p)&&
       /static\.cloudflareinsights\.com|data-cf-beacon/i.test(fs.readFileSync(r.file,'utf8')))throw Error('Unexpected beacon in '+p)
   }
-  for(const p of ['/','/admin/','/photography/','/retro/','/robots.txt']){
+  if(response(root,manifest,'/retro/').status!==404)throw Error('Retired Retro page')
+  for(const p of ['/','/admin/','/photography/','/robots.txt']){
     if(response(root,manifest,p).status!==200)throw Error('Missing route '+p)
   }
 }

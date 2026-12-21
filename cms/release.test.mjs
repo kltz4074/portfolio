@@ -101,11 +101,13 @@ test('clean release, removed media and disabled gallery, all routes and exact ma
     assert.ok(result.headers['Content-Type'])
     assert.ok(fs.statSync(result.file).isFile())
   }
-  for(const p of ['admin','retro','photography']){
+  for(const p of ['admin','photography']){
     assert.equal(response(output,manifest,'/'+p).headers.Location,'/'+p+'/')
     assert.equal(response(output,manifest,'/'+p+'/').status,200)
   }
-  for(const p of ['/worker/index.ts','/cms/content.json','/../site/script.js','/obsolete.html','/local.json'])
+  assert.deepEqual(Object.keys(JSON.parse(read(path.join(output,'admin/templates.json')))),['home','photography'])
+  assert.doesNotMatch(read(path.join(output,'admin/app.js')),/['"]retro['"]/i)
+  for(const p of ['/retro','/retro/','/retro/index.html','/retro/app.js','/retro/style.css','/worker/index.ts','/cms/content.json','/../site/script.js','/obsolete.html','/local.json'])
     assert.equal(response(output,manifest,p).status,404)
   const invalid=structuredClone(fixture)
   invalid.home.name='data-cf-beacon'
