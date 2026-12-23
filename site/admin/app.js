@@ -1,6 +1,7 @@
 import {changes,prunePhotoUploads,upgradeContent,validate,sections,images,usage,upload,same} from './model.js'
 import {render,previewHTML} from './render.js'
-import {drafts,percentage,endSession,confirmPublication,deploymentRevision} from './drafts.js'
+import {drafts,endSession,confirmPublication,deploymentRevision} from './drafts.js'
+import {mountAnalytics} from './charts.js'
 import {commitLink,runLink,deploymentKey} from './github.js'
 import {optimize,encode} from './media.js'
 import {apiOrigin as api,siteOrigin} from './target.js'
@@ -141,7 +142,7 @@ function draw(){
   const a=el('div'),b=el('div'),c=el('div')
   main.append(el('h2','Pages deployment'),a,el('h2','Last 7 days'),b,el('h2','Recent updates'),c)
   deployment(a,deploymentRevision(confirmedRevision,()=>localStorage.getItem(deploymentKey)))
-  report(b,7,true)
+  analytics(b,true)
   historyList(c,true)
 }
 function input(name,value,set,type='text'){
@@ -451,44 +452,8 @@ async function historyList(target,short=false){
     }
   }catch(e){target.append(el('p',e.message))}
 }
-function analytics(target){
-  const output=el('div')
-  const start=el('input','',{type:'date'}),end=el('input','',{type:'date'})
-  start.setAttribute('aria-label','Start date UTC')
-  end.setAttribute('aria-label','End date UTC')
-  target.append(bar(...[1,7,30,90].map(n=>button(n===1?'24 hours':n+' days',()=>report(output,n)))),
-    el('p','Custom dates in UTC'),bar(start,end,button('Apply',()=>report(output,0,false,start.value,end.value))),output)
-  report(output,7)
-}
-async function report(out,days,short=false,from,to){
-  out.textContent='Loading…'
-  if(local){out.textContent='Analytics is disabled in local preview.';return}
-  try{
-    const end=days?new Date():new Date(Math.min(Date.now(),Date.parse(to)+86400000))
-    const start=days?new Date(+end-days*86400000):new Date(from)
-    if(!(end>start))throw Error('Choose a valid date range')
-    const result=await call('/analytics?'+new URLSearchParams({start:start.toISOString(),end:end.toISOString()}))
-    if(!result.available){out.textContent='Web Analytics is not configured.';return}
-    const {total,groups}=result
-    out.textContent=total.views?total.views+' page views'+(total.visits==null?'':' · '+total.visits+' recorded visits'):'No recorded views for this period.'
-    if(short||!total.views)return
-    for(const [k,items] of Object.entries(groups)){
-      if(!items?.length)continue
-      const country=k==='countryName',metric=country&&total.visits!=null?'visits':'views'
-      out.append(el('h2',label(k)+' · '+(metric==='views'?'page views':'recorded visits')))
-      if(k==='date')items.sort((a,b)=>a.name.localeCompare(b.name))
-      if(country){
-        const other=total[metric]-items.reduce((n,p)=>n+p[metric],0)
-        if(other>0)items.push({name:'Other', [metric]:other})
-      }
-      for(const item of items){
-        let name=item.name
-        if(country&&/^[A-Z]{2}$/.test(name))name=String.fromCodePoint(...[...name].map(c=>127397+c.charCodeAt(0)))+' '+new Intl.DisplayNames(['en'],{type:'region'}).of(name)
-        const percent=percentage(item[metric],total[metric])
-        out.append(row(grow(name),String(item[metric]),country?el('progress','',{value:percent,max:100}):'',country?percent+'%':''))
-      }
-    }
-  }catch(e){out.textContent=e.message}
+function analytics(target,short=false){
+  mountAnalytics(target,local?null:q=>call('/analytics?'+q),short)
 }
 async function logout(clear=false){
   if(clear&&!confirm('Delete the draft and all staged files from this browser and log out?'))return
