@@ -93,11 +93,11 @@ export function validate(d){
         check(required(p.city)&&typeof p.date==='string'&&date(p.date),'Every photograph needs a city and capture date')
         continue
       }
-      shape(p,'title id cover scene splitScene highlight accent category tools status description featured links screenshots video visible fullDescription trailer releaseDate genres tags roles team jam rankings achievements')
+      shape(p,'title id cover scene splitScene highlight accent category tools status description shortDescription featured links screenshots video visible fullDescription trailer releaseDate genres tags roles team jam rankings achievements')
       check(required(p.title)&&required(p.category)&&required(p.status)&&str(p.description)&&str(p.tools)&&
         (p.category==='games')===(group==='games')&&!(p.category in Object.prototype)&&!(p.status in Object.prototype),'Check title, category and status')
       check(bool(p.featured)&&bool(p.splitScene??false)&&str(p.cover)&&str(p.scene))
-      for(const k of ['highlight','fullDescription','genres','tags','roles','team','jam','rankings','achievements'])check(str(p[k]??''))
+      for(const k of ['highlight','shortDescription','fullDescription','genres','tags','roles','team','jam','rankings','achievements'])check(str(p[k]??''))
       if(p.accent!==undefined)check(typeof p.accent==='string'&&/^#[a-f\d]{6}$/i.test(p.accent))
       if(p.releaseDate!==undefined)check(typeof p.releaseDate==='string'&&(!p.releaseDate||date(p.releaseDate)))
       if(p.trailer!==undefined)check(p.trailer===''||url(p.trailer))

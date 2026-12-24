@@ -19,11 +19,10 @@ const baseline=release(fixture)
 const home=baseline.pages.get('index.html')
 
 test('published homepage markup, metadata, all 13 IDs and destinations survive the migration',()=>{
-  // Only the approved mailbox and envelope, details script and production beacon differ.
+  // Only the approved mailbox and envelope and production beacon differ.
   function normalize(html){
     return html.replaceAll('\r\n','\n').trim()
       .replace(/<!-- Cloudflare Web Analytics -->.*<!-- End Cloudflare Web Analytics -->\n/,'')
-      .replace('  <script defer src="game-details.js"></script>\n','')
       .replaceAll('kltzqu@gmail.com','contact@kltzqu.com')
       .replace(/              <svg[^\n]+\n              (?:Gmail|Email)\n/,'              Email\n')
   }
@@ -38,7 +37,7 @@ test('all 32 original paths, media bytes, font and original CSS rules survive',(
   assert.equal(published.paths.length,32)
   for(const path of published.paths)assert.ok(baseline.manifest.has(path),path)
   for(const [path,expected] of Object.entries(published.hashes)){
-    const bytes=path==='styles.css'?read('site/styles.css').split('\n.game-details {')[0]:
+    const bytes=path==='styles.css'?read('site/styles.css').split('\n\n/* Scale the profile')[0]:
       /\.(txt|svg)$/.test(path)?read('site/'+path):fs.readFileSync('site/'+path)
     assert.equal(createHash('sha256').update(bytes).digest('hex'),expected,path)
   }
@@ -166,7 +165,7 @@ test('game covers and links, wraparound arrows, keyboard, project anchors and vi
     lookup('#close').onclick()
   })
 })
-test('featured and catalog games expose optional information without redirecting the cover',()=>{
+test('featured and catalog games keep direct links without a details panel',()=>{
   const d=structuredClone(fixture),game=d.games[0]
   game.fullDescription='Retained long copy'
   const fields=['genres','tags','roles','team','jam','rankings','achievements']
@@ -179,11 +178,8 @@ test('featured and catalog games expose optional information without redirecting
     run(d)
     const card=lookup(featured?'#games':'#list').children[0]
     const root=featured?card:card.children[1]
-    const info=root.children.find(n=>n.tag==='details')
-    const text=info.children.map(n=>n.textContent).join(' ')
-    for(const key of [...fields,'releaseDate'])assert.ok(text.includes(game[key]),key)
-    const links=featured?info.children.flatMap(n=>n.children):root.children[0].children
-    assert.deepEqual(links.map(n=>n.href),[...game.links.map(l=>l.url),game.trailer])
+    assert.ok(!root.children.some(n=>n.tag==='details'))
+    if(!featured)assert.deepEqual(root.children[0].children.map(n=>n.href),[...game.links.map(l=>l.url),game.trailer])
     const visible=node=>[node.textContent,...node.children.map(visible)].join(' ')
     assert.ok(!visible(card).includes(game.description))
     assert.ok(!visible(card).includes(game.fullDescription))
@@ -192,6 +188,19 @@ test('featured and catalog games expose optional information without redirecting
       assert.equal(card.children[0].href,game.links[0].url)
     }
   }
+})
+test('game captions remain visible without legacy summaries',()=>{
+  const d=structuredClone(fixture), game=d.games[0]
+  game.shortDescription='  Stay quiet.  '
+  d.games[1].shortDescription='   '
+  run(d)
+  const [card,blank]=lookup('#games').children
+  assert.equal(card.querySelectorAll('p').length,0)
+  assert.equal(card.querySelectorAll('small')[0].textContent,game.highlight || game.tools)
+  assert.equal(blank.querySelectorAll('p').length,0)
+  game.featured=false
+  run(d)
+  assert.equal(lookup('#list').children[0].children[1].querySelectorAll('p').length,0)
 })
 test('deleted and discarded photos prune only newly unreferenced staged files',()=>{
   const path='uploads/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa.webp'

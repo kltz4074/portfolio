@@ -171,7 +171,7 @@ test('running dev snapshot keeps its own modules, templates and labels through r
   fs.writeFileSync(path.join(dist,'admin/templates.json'),'{}')
   fs.writeFileSync(path.join(dist,'admin/github.js'),'stale')
   assert.equal(served('/admin/github.js'),read('site/admin/github.js'))
-  assert.equal(served('/game-details.js'),read('site/game-details.js'))
+  assert.equal(response(server.output,server.manifest,'/game-details.js').status,404)
   const {doc}=JSON.parse(server.local)
   const preview=render(doc,JSON.parse(served('/admin/templates.json')))
   const html=previewHTML(preview,'home','http://127.0.0.1:4260')

@@ -155,7 +155,7 @@ function input(name,value,set,type='text'){
 }
 function fields(obj,keys=Object.keys(obj)){
   return keys.map(k=>k==='ogImage'?imageField(obj,k):input(label(k),obj[k],v=>change(()=>obj[k]=v,false,true),
-    typeof obj[k]==='boolean'?'checkbox':k==='releaseDate'?'date':/description|experience|intro|inspiration|journal|team|roles|achievements/i.test(k)||obj[k]?.length>80?'textarea':'text'))
+    typeof obj[k]==='boolean'?'checkbox':/description|experience|intro|inspiration|journal/i.test(k)||obj[k]?.length>80?'textarea':'text'))
 }
 const library=()=>[...new Set([...server.media.filter(m=>!upload.test(m.path)).map(m=>m.path),...doc.media.map(m=>m.path)])]
 function imageField(obj,k,title=label(k),refresh=draw){
@@ -179,7 +179,10 @@ function edit(group,p){
   const refresh=again
   if(group==='photos')return modal('Photograph',imageField(p,'image','Image',refresh),input('Capture date',p.date,v=>change(()=>p.date=v),'date'),...fields(p,['city','visible']),button('Done',()=>dialog.close()))
   const game=group==='games'
-  modal(game?'Game':'Project',...fields(p,['title','description','fullDescription',...(game?[]:['category']),'tools','status','featured','visible','highlight']),
+  modal(game?'Game':'Project',...fields(p,['title']),
+    input(game?'Homepage caption (e.g. 26,400+ downloads)':'Homepage caption',p.highlight,
+      value=>change(()=>p.highlight=value,false,true)),
+    ...fields(p,[...(game?[]:['description','category']),'tools','status','featured','visible']),
     imageField(p,'cover','Cover',refresh),imageField(p,'scene','Background',refresh),
     el('h2','Screenshots'))
   p.screenshots.forEach((v,i)=>pane.append(imageField(p.screenshots,i,'Image '+(i+1),refresh),
@@ -198,7 +201,7 @@ function edit(group,p){
   demos.value=p.video?.file||'No local demo'
   pane.append(el('h2','Video'),el('label',['Repository WebM',demos]))
   if(p.video)pane.append(imageField(p.video,'poster','Video poster',refresh),thumb(p.video.file))
-  pane.append(input('Trailer link (HTTPS)',p.trailer,v=>change(()=>p.trailer=v,false,true)),...fields(p,[...(game?['releaseDate','genres','tags','roles','team','jam','rankings','achievements']:[])]),button('Done',()=>dialog.close(),'primary'))
+  pane.append(button('Done',()=>dialog.close(),'primary'))
 }
 function move(list,from,to){list.splice(to,0,list.splice(from,1)[0])}
 dialog.addEventListener('close',()=>{if(doc&&refreshAfterEdit)draw()})
@@ -303,6 +306,7 @@ function catalog(group){
       const i=entries.indexOf(p),path=p.path||p.image||p.cover||p.screenshots?.[0]||p.video?.poster
       const img=thumb(path)
       const info=el('p',photos?p.date:p.status||'')
+      if(group==='games' && p.featured && p.status==='released' && p.highlight)info.textContent+=' · '+p.highlight
       const box=el('input','',{type:'checkbox',checked:selected.has(id(p)),onchange:()=>{
         if(box.checked)selected.add(id(p));else selected.delete(id(p))
         updateToolbar(visible)

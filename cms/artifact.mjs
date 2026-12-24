@@ -5,7 +5,7 @@ import {render} from '../site/admin/render.js'
 export const templateNames=['home','photography']
 export const staticFiles=[
   'assets/Inter-OFL.txt','assets/inter.woff2','assets/github.svg','assets/grain.svg','assets/itchdotio.svg',
-  'script.js','game-details.js','styles.css',
+  'script.js','styles.css',
   'photography/gallery.css','photography/gallery.js',
   ...['index.html','admin.css','app.js','charts.js','drafts.js','github.js','target.js','media.js','model.js','preview.js','render.js'].map(p=>'admin/'+p)
 ]
